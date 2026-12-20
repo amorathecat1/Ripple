@@ -32,6 +32,7 @@ partial class Program {
     using(var f=File.Create(demo))typeof(Program).Assembly.GetManifestResourceStream("Ripple.Chime.wav")!.CopyTo(f);
     db.Save("",new("!ping",demo));db.Save("",new("!time","","Local time is {time}"));Persist();
    }
+   if(db.client!=AuthSetup.ClientId){bool reauth=AuthSetup.Migrate(db,config,auth,ownerFile);Persist();if(reauth){status="Reconnect Twitch once";activity="Ripple now has its own Twitch application. Your settings are unchanged.";}}
    using var server=new HttpListener();server.Prefixes.Add(url);server.Start();
    ui.CreateControl();_=ui.Handle;
    if(File.Exists(logPath))history=JsonSerializer.Deserialize<History>(File.ReadAllText(logPath))!;
@@ -171,8 +172,8 @@ partial class Program {
     if(Get("msg").Trim().Split(' ')[0].ToLowerInvariant() is "!title" or "!game")return "Stream controls are available in Twitch chat. Local tests cannot change Twitch.";
     return db.Run(Get("msg"),"tester",0,Trigger,out _);
    case "/connect":
-    if(!System.Text.RegularExpressions.Regex.IsMatch(Get("channel"),"^[a-z0-9_]{1,25}$")||!System.Text.RegularExpressions.Regex.IsMatch(Get("client"),"^[a-zA-Z0-9]{10,64}$"))throw new Exception("Check channel login and public Client ID.");
-    if(db.channel!=Get("channel")||db.client!=Get("client"))Disconnect();db.channel=Get("channel");db.client=Get("client");Persist();Start(true);break;
+    var chosen=AuthSetup.Channel(Get("channel"));
+    if(db.channel!=chosen)Disconnect();db.channel=chosen;db.client=AuthSetup.ClientId;Persist();Start(true);break;
    case "/disconnect":Disconnect();break;
   }return true;
  }

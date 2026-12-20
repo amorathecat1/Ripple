@@ -20,7 +20,7 @@ partial class Program{
   var key=token??accessChat;
   if(key=="")throw new Exception("Connect Twitch chat first");
   using var req=new HttpRequestMessage(body==null?HttpMethod.Get:path.StartsWith("channels?")?HttpMethod.Patch:HttpMethod.Post,"https://api.twitch.tv/helix/"+path);
-  req.Headers.Authorization=new("Bearer",key);req.Headers.Add("Client-Id",db.client);
+  req.Headers.Authorization=new("Bearer",key);req.Headers.Add("Client-Id",AuthSetup.ClientId);
   if(body!=null)req.Content=JsonContent.Create(body);
   using var res=await http.SendAsync(req,ct);
   ct.ThrowIfCancellationRequested();

@@ -53,3 +53,17 @@ if(!CommandLists.Build(listings,"!sounds","secret",2,3)[0].Contains("!secret"))t
 if(!CommandLists.Build(listings,"!sounds","2",0,2)[0].Contains("3/"))throw new Exception("List pagination");
 if(!CommandLists.Build(listings,"!commands","text",0,3)[0].Contains("!text"))throw new Exception("List commands");
 Console.WriteLine("v0.5 discovery permissions, filtering, chunking and pagination passed");
+var authDir=Directory.CreateTempSubdirectory();
+try{
+ var settingsFile=Path.Combine(authDir.FullName,"settings.json");
+ var chatFile=Path.Combine(authDir.FullName,"login.dat");
+ var ownerFile=Path.Combine(authDir.FullName,"owner.dat");
+ File.WriteAllText(settingsFile,"old settings");File.WriteAllText(chatFile,"old encrypted chat");File.WriteAllText(ownerFile,"old encrypted owner");
+ var migrated=new Rules{client="old-client",channel="example"};
+ if(!AuthSetup.Migrate(migrated,settingsFile,chatFile,ownerFile)||migrated.client!=AuthSetup.ClientId||migrated.channel!="example"||File.Exists(chatFile)||File.Exists(ownerFile)||File.ReadAllText(chatFile+".pre051")!="old encrypted chat"||File.ReadAllText(settingsFile+".pre051")!="old settings")throw new Exception("Auth migration");
+ File.WriteAllText(chatFile,"new encrypted chat");
+ if(AuthSetup.Migrate(migrated,settingsFile,chatFile,ownerFile)||!File.Exists(chatFile))throw new Exception("Repeated migration");
+ if(AuthSetup.Channel(" #MyChannel ")!="mychannel"||AuthSetup.Channel("")!="")throw new Exception("Channel normalization");
+ if(AuthSetup.ActivationUrl("https://evil.example/activate")!="https://www.twitch.tv/activate"||AuthSetup.ActivationUrl("https://www.twitch.tv/activate?device-code=ABCD")!="https://www.twitch.tv/activate?device-code=ABCD")throw new Exception("Activation URL");
+ Console.WriteLine("v0.5.1 OAuth identity migration, rollback backups, channel selection and trusted activation URL passed");
+}finally{authDir.Delete(true);}

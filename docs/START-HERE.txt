@@ -1,21 +1,27 @@
-RIPPLE 0.5 | Windows x64 preview | December 20, 2026
+RIPPLE 0.5.1 | Windows x64 preview | December 20, 2026
 
 UPGRADE
-1. Exit v0.4 via its tray menu. Keep your working v0.4 folder.
+1. Exit your previous Ripple version via its tray menu. Keep the old folder.
 2. Extract the ZIP to a new folder, run Ripple.exe normally, and refresh the
    dashboard at http://127.0.0.1:8750/. Double-click the new purple tray icon
    to reopen it. This is an unsigned self-contained Windows x64 application.
 3. Settings, sounds, intros and commands stay in %LOCALAPPDATA%\RippleBot.
-   Ripple backs up settings.json, login.dat and owner.dat to .pre05 on first
-   launch. Sound files aren't copied or changed.
-4. Twitch setup: use your existing public Client ID and channel. Get a new
-   sign-in code once (old IRC scopes are no longer sufficient). If signing
-   in as the broadcaster, the same grant supports chat, stream edits and
-   channel point read access. If using a separate bot login, link the
-   broadcaster in Stream controls and approve the new broadcaster scopes.
-   No password or client secret should be entered into Ripple.
+   Ripple backs up settings.json, login.dat and owner.dat to .pre05 and,
+   when migrating to the new Twitch application, .pre051. Sound files are
+   not copied or changed.
+4. Twitch setup: click Connect with Twitch. Your browser opens the Twitch
+   approval page. Accept the requested permissions. Leave Channel blank
+   to use the authorized account's own channel, or enter a different
+   channel if using a dedicated bot account. Existing channel settings
+   are retained. If needed, follow the manual code link in Ripple.
+   If using a dedicated bot account, link the broadcaster in Stream
+   controls separately. No developer registration, Client ID, password or
+   client secret is required. Existing logins need one new authorization
+   because v0.5.1 uses Ripple's own registered public application.
 
 WHAT'S NEW
+- v0.5.1: Built-in public Ripple Twitch Client ID, browser-based device
+  authorization, optional automatic channel selection and login migration.
 - EventSub WebSocket chat and Helix sending replace IRC, with message
   deduplication, reconnect, refresh and rate-limited replies.
 - !sounds / !sfx and !commands list enabled commands accessible to the
@@ -58,7 +64,7 @@ rotated. Backups may not be valid server-side anymore. No sound files changed.
 
 VERIFICATION
 .NET 10 Windows x64 release cross-build succeeded. Automated legacy rule,
-queue, intro, simulated Helix and new listing tests passed. JavaScript syntax
+queue, intro, simulated Helix and new listing and authentication migration tests passed. JavaScript syntax
 checks passed. Browser integration fixture could not run: local Chromium
 binary unavailable. Live Twitch, OBS, LAN, tray appearance, audio, startup,
 CPU and memory need testing on Windows. Package size is not RAM usage.

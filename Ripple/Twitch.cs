@@ -12,12 +12,12 @@ partial class Program{
  static string separateOwner="";
  static string EffectiveOwnerState=>chatOwner!=""?"Linked through chat as "+chatLogin:ownerState;
  static void Disconnect(){session.Cancel();manager.Cancel();File.Delete(ownerFile);File.Delete(auth);separateOwner=chatOwner=accessChat=broadcast=live=broadcastName=category=chatUser=chatLogin="";ownerState="Not linked";ownerCode=code="";events="Waiting for Twitch";status="Offline";RestartRewards();}
- static void Start(bool fresh){session.Cancel();session=new();chatOwner=accessChat=chatUser=chatLogin="";if(File.Exists(ownerFile))Link(false);RestartRewards();_=Connect(fresh,session.Token);}
+ static void Start(bool fresh){session.Cancel();session=new();chatOwner=accessChat=chatUser=chatLogin="";if(db.channel!=""&&File.Exists(ownerFile))Link(false);RestartRewards();_=Connect(fresh,session.Token);}
  static async Task Connect(bool fresh,CancellationToken ct,bool admin=false){
   string file=admin?ownerFile:auth;
   string scopes=admin?"channel:manage:broadcast channel:read:redemptions":"user:read:chat user:write:chat channel:manage:broadcast channel:read:redemptions";
   async Task<JsonElement> Post(string path,Dictionary<string,string> form){
-   form["client_id"]=db.client;
+   form["client_id"]=AuthSetup.ClientId;
    using var result=await http.PostAsync(path,new FormUrlEncodedContent(form),ct);
    var data=JsonSerializer.Deserialize<JsonElement>(await result.Content.ReadAsStringAsync(ct));
    ct.ThrowIfCancellationRequested();return data;
@@ -33,6 +33,8 @@ partial class Program{
    if(fresh){
     var dev=await Post("device",new(){{"scopes",scopes}});
     Code(Str(dev,"user_code"));Set("Awaiting approval");
+    // Launch Twitch only after an explicit Connect or Link action. The manual link remains available.
+    try{var activation=AuthSetup.ActivationUrl(dev.TryGetProperty("verification_uri",out var target)?target.GetString()??"": "");System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(activation){UseShellExecute=true});}catch{}
     var end=DateTime.UtcNow.AddSeconds(dev.GetProperty("expires_in").GetInt32());
     int interval=Math.Max(5,dev.GetProperty("interval").GetInt32());
     while(true){
@@ -58,11 +60,12 @@ partial class Program{
       res.EnsureSuccessStatusCode();return JsonSerializer.Deserialize<JsonElement>(await res.Content.ReadAsStringAsync(ct));
      }
      var v=await Validate();
+     if(v.ValueKind!=JsonValueKind.Undefined&&Str(v,"client_id")!=AuthSetup.ClientId)throw new Exception("Reconnect Twitch using the new Ripple application.");
      if(v.ValueKind==JsonValueKind.Undefined||v.GetProperty("expires_in").GetInt32()<120){
       Store(await Post("token",new(){{"grant_type","refresh_token"},{"refresh_token",Str(token,"refresh_token")}}));continue;
      }
      var nick=Str(v,"login");var uid=Str(v,"user_id");
-     if(Str(v,"client_id")!=db.client)throw new Exception("Client ID changed. Reauthorize.");
+     if(Str(v,"client_id")!=AuthSetup.ClientId)throw new Exception("Client ID changed. Reauthorize.");
      var granted=v.GetProperty("scopes").EnumerateArray().Select(x=>x.GetString()).ToHashSet();
      if((admin?new[]{"channel:manage:broadcast","channel:read:redemptions"}:new[]{"user:read:chat","user:write:chat"}).Any(s=>!granted.Contains(s))){
       Set("New permissions required · get sign-in code");return;
@@ -76,6 +79,7 @@ partial class Program{
      }
      using var connection=CancellationTokenSource.CreateLinkedTokenSource(ct);
      connection.CancelAfter(TimeSpan.FromSeconds(lifetime));
+     if(db.channel==""){db.channel=AuthSetup.Channel(nick);Persist();}
      accessChat=access;chatUser=uid;chatLogin=nick;
      chatOwner=nick==db.channel&&granted.Contains("channel:manage:broadcast")&&granted.Contains("channel:read:redemptions")?access:"";
      broadcast=Str((await ApiCall("users?login="+db.channel,ct:connection.Token))[0],"id");
