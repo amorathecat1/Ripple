@@ -1,0 +1,42 @@
+RIPPLE 0.1   |   Windows x64 preview
+
+Extract the ZIP and run Ripple.exe as your usual Windows user. This is an unsigned
+test build. No installer, administrator rights, OBS or separate runtime required.
+Your default browser opens http://127.0.0.1:8750/ on this computer only.
+Close the tab to leave the bot running. Double-click the tray icon to reopen.
+Right-click it to exit. To start at login, put a shortcut to Ripple.exe in
+the folder opened by Win+R and shell:startup.
+
+Try it offline
+1. Click Test next to !ping. Expect a short two-note chime on the default output.
+2. Run !ping in Local chat test twice to see cooldowns. Try !time as well.
+3. Choose Add sound > Choose folder. Pick a folder with MP3 or WAV files directly
+   inside. Preview and assign a file, set volume and permissions, then save.
+   Rescan after adding files. Moving a file breaks its assignment. Remove and
+   reassign it. Remove never deletes the original file.
+4. Under Commands add a reply like "Welcome {user}!" or "Here it is {time}".
+   Time follows Windows. Test plays bypass cooldowns. The chat test acts as an
+   ordinary viewer and shares cooldowns with live chat.
+
+Optional live chat
+Register a Twitch developer app at https://dev.twitch.tv/console/apps
+Use a unique name, http://localhost as redirect, Chat Bot category and Public
+client type. Twitch may require 2FA. Never enter a password or secret in Ripple.
+In Twitch setup enter its public Client ID and the channel login without #.
+Get a code, then follow the activation link and approve chat read and send
+permissions with the account you want to speak as. Only approve your own code.
+Try !time from a viewer account. Avoid duplicate commands with other bots.
+Ripple listens whenever connected, even when your stream is offline.
+Disconnect stops the bot and clears the local login. To revoke Twitch access
+visit https://www.twitch.tv/settings/connections too.
+
+Limits and data
+One channel. One sound at a time. New sounds interrupt old ones. No OBS routing,
+device selection, timers, moderation or remote dashboard in this preview.
+Text replies are rate limited and rapid replies can be dropped. The dashboard
+is local, without a password. Use on a trusted PC. If port 8750 is occupied,
+close the conflicting app first. Settings and the sample live in
+%LOCALAPPDATA%\RippleBot. Login data is protected for this Windows user.
+Share the original ZIP only. Friends should set up their own Twitch connection.
+Source is optional. To rebuild use .NET 10 SDK and run dotnet publish -c Release
+in the Ripple project folder. Uses Windows MediaPlayer and JSON settings.

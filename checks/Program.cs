@@ -1,0 +1,11 @@
+var db=new Rules();
+db.Save("",new Rule("!ping","chime.wav"));
+db.Save("",new Rule("!time","","{user} {time}"));
+db.Save("",new Rule("!mod","a",role:"Mods"));
+int hits=0;
+string Run(string cmd,string user="a",int role=0)=>db.Run(cmd,user,role,r=>hits++,out _);
+if(Run("!mod")!="Permission denied"||Run("!mod","b",2)!="Playing !mod"||Run("!PING arg")!="Playing !ping"||!Run("!ping","b").StartsWith("Cooldown")||!Run("!time").StartsWith("a ")||hits!=2)throw new Exception();
+db.Save("",new Rule("!solo","a",delay:0));
+Run("!solo");Run("!solo");Run("!solo","b");if(hits!=4)throw new Exception();
+db.mute=true;if(Run("!ping")!="Muted")throw new Exception();
+Console.WriteLine("Rules passed");

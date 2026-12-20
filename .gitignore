@@ -1,0 +1,7 @@
+**/bin/
+**/obj/
+*.exe
+*.zip
+*.dat
+settings.json
+.env
