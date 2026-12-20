@@ -73,7 +73,7 @@ partial class Program {
   object value;
   switch(path){
    case "/rewards":value=await RewardList();break;
-   case "/obsTest":using(var ws=await ConnectObs(session.Token)){await ObsRequest(ws,"GetInputSettings",new{inputName=db.obsSource},session.Token);}value=true;break;
+   case "/obsTest":value=await TestObs();break;
    case "/info":await Info();value=true;break;
    case "/categories":value=await Search(Str(d,"q"));break;
    case "/change":value=await Change(Str(d,"title").Trim(),Str(d,"game").Trim());break;

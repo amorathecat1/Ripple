@@ -78,31 +78,21 @@ partial class Program{
   }
  }
  static bool VideoFile(string p)=>Path.GetExtension(p).ToLowerInvariant() is ".mp4" or ".mkv" or ".webm" or ".mov" or ".avi";
+ static string ObsPassword()=>File.Exists(obsSecret)?Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(obsSecret),null,DataProtectionScope.CurrentUser)):"";
  static async Task<ClientWebSocket> ConnectObs(CancellationToken ct){
-  var ws=new ClientWebSocket();
-  try{
-   using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(5000);
-   await ws.ConnectAsync(new Uri("ws://127.0.0.1:"+db.obsPort),timeout.Token);
-   var hello=(await ReadSocket(ws,5,timeout.Token)).GetProperty("d");
-   if(!hello.TryGetProperty("authentication",out var auth))throw new Exception("Enable password authentication in OBS.");
-   string password=File.Exists(obsSecret)?Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(obsSecret),null,DataProtectionScope.CurrentUser)):"";
-   string Hash(string s)=>Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
-   var authentication=Hash(Hash(password+Str(auth,"salt"))+Str(auth,"challenge"));
-   await SocketSend(ws,new{op=1,d=new{rpcVersion=1,authentication,eventSubscriptions=0}},timeout.Token);
-   if((await ReadSocket(ws,5,timeout.Token)).GetProperty("op").GetInt32()!=2)throw new Exception("OBS identification failed");
-   obsStatus="Connected";return ws;
-  }catch{ws.Dispose();obsStatus="Connection failed";throw;}
+  try{var ws=await ObsProtocol.Connect(db.obsPort,ObsPassword,ct);obsStatus="Connected";return ws;}
+  catch(Exception e){obsStatus=e.Message;throw;}
  }
- static async Task SocketSend(ClientWebSocket ws,object data,CancellationToken ct)=>await ws.SendAsync(new ArraySegment<byte>(JsonSerializer.SerializeToUtf8Bytes(data)),WebSocketMessageType.Text,true,ct);
- static async Task<JsonElement> ObsRequest(ClientWebSocket ws,string type,object args,CancellationToken ct){
-  string id=Guid.NewGuid().ToString("N");
-  await SocketSend(ws,new{op=6,d=new{requestType=type,requestId=id,requestData=args}},ct);
-  while(true){
-   var packet=await ReadSocket(ws,5,ct);
-   if(packet.GetProperty("op").GetInt32()!=7)continue;
-   var d=packet.GetProperty("d");if(Str(d,"requestId")!=id)continue;
-   if(!d.GetProperty("requestStatus").GetProperty("result").GetBoolean())throw new Exception("OBS rejected "+type+" · check source");
-   return d.TryGetProperty("responseData",out var data)?data:default;
-  }
+ static Task<JsonElement> ObsRequest(ClientWebSocket ws,string type,object args,CancellationToken ct)=>ObsProtocol.Request(ws,type,args,ct);
+ static async Task<string> TestObs(){
+  try{
+   using var ws=await ConnectObs(session.Token);
+   var version=await ObsRequest(ws,"GetVersion",new{},session.Token);
+   obsStatus="Connected to OBS "+Str(version,"obsVersion");
+   if(string.IsNullOrWhiteSpace(db.obsSource))return obsStatus+" · choose a Media Source to play videos.";
+   var source=await ObsRequest(ws,"GetInputSettings",new{inputName=db.obsSource},session.Token);
+   if(Str(source,"inputKind")!="ffmpeg_source")throw new IOException("Connected to OBS, but the selected source is not a native Media Source.");
+   return obsStatus+=" · Media Source verified";
+  }catch(Exception e){obsStatus=e.Message;throw;}
  }
 }

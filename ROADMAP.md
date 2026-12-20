@@ -30,14 +30,17 @@ The release includes startup settings, WASAPI routing, playback policies, viewer
 - Keep working IRC chat initially. Use Helix for identifying the current stream and EventSub for online/offline events. Evaluate chat migration separately.
 - Update the offline guide and test upgrades with existing settings and Twitch authentication.
 
-## v0.5 Windows preview • implemented, live verification pending
+## v0.5 Windows preview • implemented, partial live verification
 - Twitch chat moved to EventSub WebSocket channel.chat.message and Helix Send Chat Message. One new authorization can supply same-account chat, broadcaster editing and redemption read scopes. Separate broadcaster and bot logins remain supported. v0.5.1 bundles the dedicated public Ripple application ID registered by Amorathecat; users no longer need a developer application or Client ID. Browser authorization opens from Connect with Twitch and can infer the signed-in channel. Previous credentials are backed up with .pre051 and require one-time reauthorization. Migration and activation URL tests passed; live Twitch sign-in remains pending.
 - Built-in !sounds / !sfx and !commands list enabled assignments and aliases based on viewer permissions, with search, pagination, message splitting and adjustable cooldown/message cap.
 - Channel Point listeners map existing custom rewards to sound or OBS video actions, including random folders, volume and preview. Sounds use the existing queue; videos use a separate single-source queue. Existing rewards are fulfilled/refunded manually in Twitch.
 - Optional playback-only mobile/LAN dashboard on a separate private address/port, disabled by default and protected with a temporary random key. HTTPS requires a Windows HTTP.sys certificate binding; HTTP is an explicit trusted-LAN-only option. Admin settings and credentials remain localhost-only.
 - Custom purple waveform icon embedded in the EXE and tray. Removed unused WPF framework while keeping native Windows Forms. No Chromium, new package dependency, cloud service or telemetry.
 - Automated legacy rule, queue, intro, simulated Helix and new list tests passed; Windows x64 cross-build succeeded. JavaScript syntax passed. Browser fixture unavailable in this environment. Live Twitch authorization/chat, rewards, OBS, LAN, actual Windows audio, icon appearance and RAM/CPU need user testing. Keep v0.4 for rollback.
-- Executable size reduced to approximately 52 MB from 75.8 MB (about 31% smaller). Actual RAM and CPU comparison awaits Windows testing.
+- Executable size reduced to approximately 52 MB from 75.8 MB (about 31% smaller). User reported v0.5.1 idle RAM of 68.2 MB.
+
+## v0.5.2 OBS connection diagnostic preview
+- Explicit OBS JSON protocol negotiation and detailed close codes, connection and source checks. Mock WebSocket authentication, successful requests and rejected authentication passed. User confirmed OBS connection and actual video redemption playback after correcting the copied password; no confirmed underlying OBS network bug. Reported 68.7 MB RAM and 0% reported CPU while Ripple was idle. Restart behavior depends on enabling automatic connection in Settings. Remaining checks: LAN, long-term reconnect and live viewer intro transitions.
 
 ## Later ideas • tentative order
 1. Original 15-key Stream Deck integration using the same redemption and playback actions. Explore dynamic button states.

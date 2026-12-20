@@ -67,3 +67,4 @@ try{
  if(AuthSetup.ActivationUrl("https://evil.example/activate")!="https://www.twitch.tv/activate"||AuthSetup.ActivationUrl("https://www.twitch.tv/activate?device-code=ABCD")!="https://www.twitch.tv/activate?device-code=ABCD")throw new Exception("Activation URL");
  Console.WriteLine("v0.5.1 OAuth identity migration, rollback backups, channel selection and trusted activation URL passed");
 }finally{authDir.Delete(true);}
+await ObsTests.Run();
