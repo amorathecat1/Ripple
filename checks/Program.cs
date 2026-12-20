@@ -45,3 +45,4 @@ try{
  if(legacy.items.First().aliases!="")throw new Exception("migration");
  Console.WriteLine("Shuffle, new files, nested, repeat, aliases, rollback and bulk removal passed");
 }finally{dir.Delete(true);}
+await Program.ValidateV4();

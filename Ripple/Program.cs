@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using System.Security.Cryptography;
-using System.Windows.Media;
+
 using Application=System.Windows.Forms.Application;
 using Control=System.Windows.Forms.Control;
 partial class Program {
@@ -12,33 +12,18 @@ partial class Program {
  static string home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"RippleBot"),config=Path.Combine(home,"settings.json"),auth=Path.Combine(home,"login.dat");
  static Rules db=new();
  static Control ui=new();
- static MediaPlayer player=new();
+
  static string status="Offline",activity="Ready",code="";
  static void Open()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
  static void Persist(){File.WriteAllText(config+".tmp",JsonSerializer.Serialize(db));File.Move(config+".tmp",config,true);}
  static readonly SoundPicker picker=new();
  static readonly HashSet<string> folders=new(StringComparer.OrdinalIgnoreCase);
- static int generation;
- static async void Trigger(Rule r){
-  int stamp=++generation;
-  try{
-   if(db.mute)throw new Exception("Unmute first.");
-   var path=r.random?await Task.Run(()=>picker.Pick(r)):r.file;
-   if(stamp==generation)Play(path,r.volume);
-  }catch(Exception e){if(stamp==generation)activity=e.Message;}
- }
- static void Play(string file,int volume){
-  generation++;
-  if(db.mute)throw new Exception("Unmute first.");
-  if(!File.Exists(file))throw new Exception("Missing file. Check your sound folder.");
-  player.Close();player.Open(new Uri(file));player.Volume=volume/100.0;player.Play();activity="Playing "+Path.GetFileName(file);
- }
  [STAThread] static void Main(){
   using var mutex=new Mutex(true,"Local\\RippleBot8750",out bool first);
   if(!first){Open();return;}
   try{
    Directory.CreateDirectory(home);
-   if(File.Exists(config)&&!File.Exists(config+".pre03"))File.Copy(config,config+".pre03");
+   if(File.Exists(config)&&!File.Exists(config+".pre04"))File.Copy(config,config+".pre04");
    if(File.Exists(config))db=JsonSerializer.Deserialize<Rules>(File.ReadAllText(config))!;
    else{
     db.folder=Path.Combine(home,"Sounds");Directory.CreateDirectory(db.folder);
@@ -48,16 +33,17 @@ partial class Program {
    }
    using var server=new HttpListener();server.Prefixes.Add(url);server.Start();
    ui.CreateControl();_=ui.Handle;
-   player.MediaFailed+=(_,e)=>activity="Playback failed. Try another WAV or MP3.";
+   if(File.Exists(logPath))history=JsonSerializer.Deserialize<History>(File.ReadAllText(logPath))!;
+   Devices();
    var menu=new ContextMenuStrip();
    menu.Items.Add("Open dashboard",null,(_,_)=>Open());
-   menu.Items.Add("Stop sound",null,(_,_)=>player.Close());
+   menu.Items.Add("Stop sound",null,(_,_)=>StopAll());
    menu.Items.Add("Exit Ripple",null,(_,_)=>Application.Exit());
    using var icon=new NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Visible=true,Text="Ripple • Twitch bot",ContextMenuStrip=menu};
    icon.DoubleClick+=(_,_)=>Open();
    var html=new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("Ripple.index.html")!).ReadToEnd();
    _=Task.Run(async()=>{while(server.IsListening){var c=await server.GetContextAsync();_=Handle(c,html);}});
-   ui.BeginInvoke(new Action(()=>{if(File.Exists(auth))Start(false);Open();}));
+   ui.BeginInvoke(new Action(()=>{if(db.settings.auto&&File.Exists(auth))Start(false);if(db.settings.dashboard&&!Environment.GetCommandLineArgs().Contains("--silent"))Open();}));
    Application.Run();
   }catch(Exception ex){MessageBox.Show(ex.Message,"Ripple startup");}
  }
@@ -74,11 +60,22 @@ partial class Program {
     res.ContentType="application/json";
     try{
      var data=JsonSerializer.Deserialize<JsonElement>(await new StreamReader(req.InputStream).ReadToEndAsync());
-     content=await ui.InvokeAsync(()=>JsonSerializer.Serialize(Api(req.RawUrl!,data)));
+     var work=await ui.InvokeAsync<object>(()=>Remote(req.RawUrl!,data));
+     content=await (Task<string>)work;
     }catch(Exception e){content=JsonSerializer.Serialize(new{error=e.Message});}
    }
    var bytes=Encoding.UTF8.GetBytes(content);res.ContentLength64=bytes.Length;await res.OutputStream.WriteAsync(bytes);
   }catch{}
+ }
+ static async Task<string> Remote(string path,JsonElement d){
+  object value;
+  switch(path){
+   case "/info":await Info();value=true;break;
+   case "/categories":value=await Search(Str(d,"q"));break;
+   case "/change":value=await Change(Str(d,"title").Trim(),Str(d,"game").Trim());break;
+   default:value=Api(path,d);break;
+  }
+  return JsonSerializer.Serialize(value);
  }
  static HashSet<string> scanned=new();
  static object Api(string path,JsonElement d){
@@ -95,7 +92,33 @@ partial class Program {
     var batch=d.GetProperty("rules").Deserialize<Rule[]>()!;
     if(batch.Any(x=>!scanned.Contains(x.file)||!File.Exists(x.file)))throw new Exception("A file is unavailable. Rescan the folder.");
     db.Batch(batch,Persist);break;
-   case "/state":return new{db,status,activity,code};
+   case "/state":return new{db,status,activity,code,ownerCode,ownerState,broadcastName,category,live,events,warning,queued=waiting.Count,active=playing.Count,saved=File.Exists(auth)};
+   case "/link":if(db.client==""||accessChat=="")throw new Exception("Connect chat first");Link(true);break;
+   case "/unlink":Unlink();break;
+   case "/resume":if(File.Exists(auth))Start(false);break;
+   case "/settings":Settings(d.Deserialize<Options>()!);break;
+   case "/devices":return Devices();
+   case "/skip":if(playing.Count>0)End(playing[0]);break;
+   case "/clear":waiting.Clear();break;
+   case "/tone":
+    var wav=Path.Combine(home,"tone.wav");
+    if(!File.Exists(wav))using(var f=File.Create(wav))typeof(Program).Assembly.GetManifestResourceStream("Ripple.Chime.wav")!.CopyTo(f);
+    Submit(new(new("test",wav),false,Get("device")));break;
+   case "/browse":
+    using(var file=new OpenFileDialog{Filter="Audio|*.mp3;*.wav",InitialDirectory=db.folder}){
+     using var parent=new Form{TopMost=true,Opacity=0,ShowInTaskbar=false};parent.Show();
+     if(file.ShowDialog(parent)!=DialogResult.OK)return "";
+     scanned.Add(file.FileName);return file.FileName;
+    }
+   case "/intro":case "/tryIntro":
+    var i=d.GetProperty("entry").Deserialize<Intro>()!;
+    if(!System.Text.RegularExpressions.Regex.IsMatch(i.login,"^[a-z0-9_]{1,25}$")||i.volume is <0 or >100||i.file==""&&string.IsNullOrWhiteSpace(i.message))throw new Exception("Enter a login and a greeting or sound");
+    if(i.file!=""&&!db.intros.Any(x=>x.file==i.file&&x.random==i.random)&&!(i.random?FolderAllowed(i.file):Known(i.file)))throw new Exception("Select the sound again");
+    foreach(var line in i.message.Split('\n'))if(!string.IsNullOrWhiteSpace(line))Greeting(i with {message=line});
+    if(path=="/tryIntro"){IntroSound(i);return Greeting(i);}
+    if(db.intros.Any(x=>x.login==i.login&&x.login!=Get("old")))throw new Exception("Viewer already added");
+    db.intros.RemoveAll(x=>x.login==Get("old"));db.intros.Add(i);Persist();break;
+   case "/dropIntro":db.intros.RemoveAll(x=>x.login==Get("login"));Persist();break;
    case "/folder":
    case "/pick":
     using(var dlg=new FolderBrowserDialog{InitialDirectory=db.folder,ShowNewFolderButton=false}){
@@ -116,14 +139,16 @@ partial class Program {
     scanned=Directory.EnumerateFiles(db.folder).Where(f=>Path.GetExtension(f).ToLowerInvariant() is ".mp3" or ".wav").ToHashSet();
     return scanned.Order().ToArray();
    case "/test":if(Known(Get("file")))Play(Get("file"),d.GetProperty("volume").GetInt32());break;
-   case "/stop":generation++;player.Close();activity="Stopped";break;
-   case "/mute":db.mute=!db.mute;if(db.mute){generation++;player.Close();}Persist();break;
+   case "/stop":StopAll();activity="Stopped";break;
+   case "/mute":db.mute=!db.mute;if(db.mute){StopAll();}Persist();break;
    case "/save":
     var r=d.GetProperty("rule").Deserialize<Rule>()!;
     if(r.random?!FolderAllowed(r.file):r.file!=""&&!Known(r.file))throw new Exception("Scan folder again.");
     db.Save(Get("old"),r);Persist();break;
    case "/remove":db.items.RemoveAll(x=>x.cmd==Get("cmd"));Persist();break;
-   case "/simulate":return db.Run(Get("msg"),"tester",0,Trigger,out _);
+   case "/simulate":
+    if(Get("msg").Trim().Split(' ')[0].ToLowerInvariant() is "!title" or "!game")return "Stream controls are available in Twitch chat. Local tests cannot change Twitch.";
+    return db.Run(Get("msg"),"tester",0,Trigger,out _);
    case "/connect":
     if(!System.Text.RegularExpressions.Regex.IsMatch(Get("channel"),"^[a-z0-9_]{1,25}$")||!System.Text.RegularExpressions.Regex.IsMatch(Get("client"),"^[a-zA-Z0-9]{10,64}$"))throw new Exception("Check channel login and public Client ID.");
     Disconnect();db.channel=Get("channel");db.client=Get("client");Persist();Start(true);break;

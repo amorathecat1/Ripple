@@ -1,51 +1,45 @@
-RIPPLE 0.3   |   Windows x64 preview
+RIPPLE 0.4  |  Windows x64 preview  |  December 20, 2026
 
-Exit the previous version from the tray without choosing Disconnect. Extract
-the ZIP to a new folder, run Ripple.exe under the same Windows account and
-refresh any old dashboard tabs. Update your startup shortcut if you use one.
-One version can run at a time. Windows may flag this unsigned preview.
+UPGRADE
+1. Right-click the Ripple tray icon and choose Exit Ripple. Keep v0.3.
+   Disconnect removes both saved logins. Exit keeps them.
+2. Extract the new ZIP into a different folder. Run Ripple.exe as your usual
+   Windows user. No installer or admin rights needed. This build is unsigned.
+3. Open http://127.0.0.1:8750/ or refresh your existing tab. Double-click
+   the tray icon to reopen it. Only run one version at a time.
+4. Existing assignments and chat credentials use the same data directory.
+   Review your commands. !title and !game now take priority in Twitch chat.
+   Turn off duplicate bot commands if necessary.
 
-Your existing settings and Twitch login stay in %LOCALAPPDATA%\RippleBot.
-A first upgrade copies settings.json to settings.json.pre03 once.
-Each bulk save replaces settings.json.before-bulk with the prior settings.
-To restore either snapshot, exit Ripple, rename settings.json to settings.old
-(use a unique name) and copy the desired backup to settings.json. Use pre03
-if reverting to v0.2, which cannot interpret folder commands.
-Never share your data directory or login.dat. Share only the release ZIP.
-
-Sound effects > Add random folder
-Choose a local folder, set !laugh and optionally !lol, !haha as aliases.
-Select Include subfolders if desired. Test random sound, then Save.
-Each use checks for MP3 and WAV files again. No import required.
-The repeat filter remembers one choice per folder while Ripple runs.
-Tests also change this history. One eligible file can repeat.
-Volume, permissions and timers are shared across aliases. Cooldowns start
-when triggered even if the folder is empty. Check activity for errors.
-Sound selection runs in the background. A newer trigger can interrupt playback.
-
-Bulk edit
-Edit rows in place, or select rows and apply shared settings. Hidden rows
-can remain checked. Remove selected stages removal of assignments only.
-Save all changes commits edits. Cancel discards them. Source audio stays put.
-See Documentation in the dashboard for commands and previews.
-
-Extract the ZIP and run Ripple.exe as your usual Windows user. This is an unsigned
-test build. No installer, administrator rights, OBS or separate runtime required.
-Your default browser opens http://127.0.0.1:8750/ on this computer only.
-Close the tab to leave the bot running. Double-click the tray icon to reopen.
-Right-click it to exit. To start at login, put a shortcut to Ripple.exe in
-the folder opened by Win+R and shell:startup.
-
-Try it offline
-1. Click Test next to !ping. Expect a short two-note chime on the default output.
-2. Run !ping in Local chat test twice to see cooldowns. Try !time as well.
-3. Choose Add sound > Choose folder. Pick a folder with MP3 or WAV files directly
-   inside. Select a file, edit the command and click Import.
-   Rescan after adding files. Moving a file breaks its assignment. Remove and
-   reassign it. Remove never deletes the original file.
-4. Under Commands add a reply like "Welcome {user}!" or "Here it is {time}".
-   Time follows Windows. Test plays bypass cooldowns. The chat test acts as an
-   ordinary viewer and shares cooldowns with live chat.
+QUICK CHECK
+- Settings > Audio routing. Select a Windows playback output for each route.
+  Test at a safe volume, check the intended Voicemeeter strip and save.
+  Intro output defaults to the SFX route. Fallback is off by default.
+  Use Refresh devices after plugging devices in. No automatic device switching
+  during playback. Explicit tests use the selected device and respect mute.
+- Interrupt remains the default. To test Queue, choose it, set a gap and save.
+  Trigger two longer sounds. Skip advances, Clear queue drops waiting sounds.
+  Mute and Stop cancel everything. A mode change stops active sounds.
+  Ignored or dropped chat requests may still consume a command cooldown.
+- Viewer intros > Add viewer. Supply their login, an optional greeting and/or
+  sound. Use {user} and one alternative per line. Test locally before saving.
+  Live intros skip the connected chat account and, by default, !commands.
+  The first qualifying message Ripple observes per viewer per live stream
+  triggers an intro. Messages sent while disconnected cannot be recovered.
+  A muted, dropped or failed introduction may still count for that stream.
+- Stream controls > Link broadcaster. Sign in as the channel owner to grant
+  channel:manage:broadcast. Chat can remain on a separate bot account.
+  If already connected, avoid requesting another chat code. Relinking chat
+  clears broadcaster authorization locally. Use Forget broadcaster to remove
+  only the local editor login. To revoke grants use Twitch Connections.
+- !title and !game alone show current information. Edits such as !title Test
+  and !game Just Chatting actually change the Twitch channel, even offline.
+  Broadcaster only by default. Optional mod access is in Settings.
+  Choose exact category suggestions. Refresh after changes outside Ripple.
+- Startup uses a per-user Windows Run entry. Avoid duplicate shell:startup
+  shortcuts. If you move the executable, save Settings again. Turn startup
+  off before removing Ripple. --silent also suppresses the browser on launch.
+  If automatic chat connection is off, use Connect saved login.
 
 Optional live chat
 Register a Twitch developer app at https://dev.twitch.tv/console/apps
@@ -56,16 +50,21 @@ Get a code, then follow the activation link and approve chat read and send
 permissions with the account you want to speak as. Only approve your own code.
 Try !time from a viewer account. Avoid duplicate commands with other bots.
 Ripple listens whenever connected, even when your stream is offline.
-Disconnect stops the bot and clears the local login. To revoke Twitch access
-visit https://www.twitch.tv/settings/connections too.
 
-Limits and data
-One channel. One sound at a time. New sounds interrupt old ones. No OBS routing,
-device selection, timers, moderation or remote dashboard in this preview.
-Text replies are rate limited and rapid replies can be dropped. The dashboard
-is local, without a password. Use on a trusted PC. If port 8750 is occupied,
-close the conflicting app first. Settings and the sample live in
-%LOCALAPPDATA%\RippleBot. Login data is protected for this Windows user.
-Share the original ZIP only. Friends should set up their own Twitch connection.
-Source is optional. To rebuild use .NET 10 SDK and run dotnet publish -c Release
-in the Ripple project folder. Uses Windows MediaPlayer and JSON settings.
+DATA AND ROLLBACK
+Use this localhost-only dashboard on a trusted PC. Only share the release ZIP.
+%LOCALAPPDATA%\RippleBot holds settings.json, Windows-user-protected login.dat
+and owner.dat, and intros.json with seen viewer logins for the latest stream.
+Before the first upgrade, Ripple copies existing settings to settings.json.pre04.
+For rollback disable startup, exit Ripple, rename settings.json to a unique
+backup, then copy settings.json.pre04 as settings.json and run v0.3.
+The snapshot predates edits made in v0.4. Audio files stay in place.
+
+VERIFICATION
+Cross-built with .NET 10 and NAudio 2.2.1. Release executable 75,773,361 bytes.
+Automated checks passed for legacy settings, sound rules, intro persistence,
+queue policies, simulated Helix requests, failures and dashboard workflows.
+Live Twitch authorization, WebSocket delivery, Windows startup, real playback
+and resource use still require a Windows session. Compare idle RAM and CPU
+with your earlier baseline after connecting. No performance claims are implied.
+Source build from the Ripple folder with .NET 10 SDK: dotnet publish -c Release

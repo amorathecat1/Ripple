@@ -3,13 +3,57 @@
 *{box-sizing:border-box}body{margin:0;background:#101016;color:#f5f4fc;font:15px/1.5 "Segoe UI",sans-serif}aside{position:fixed;inset:0 auto 0 0;background:#171720;width:225px;padding:30px 18px;border-right:1px solid #292933}b{font-size:23px;letter-spacing:-.6px}i{font-style:normal;color:#b096ff}small,label,p{color:#aaaabd}small{display:block;font-size:13px;overflow-wrap:anywhere}main{margin-left:225px;padding:32px 5%;max-width:1350px}header,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}section,dialog{background:#1b1b26;color:inherit;border:1px solid #30303e;border-radius:16px;padding:20px;margin:20px 0}dialog{margin:auto;width:min(530px,94%)}dialog::backdrop{background:#06060bbb}button,input,select{font:inherit;border-radius:9px;background:#292936;color:inherit;border:1px solid #39394b;padding:9px 14px;max-width:100%}input,select{background:#13131c;accent-color:#a68afa}button{cursor:pointer;font-weight:500}button:hover{border-color:#ab90ff}aside button{width:100%;text-align:left;margin:4px 0;border:none;color:#bdbccd;background:none;padding:12px}.active{color:#c5afff;background:#30274b}.primary{background:#a88afa;color:#19112e;font-weight:650}.warn{color:#ff9cac}h1{font-size:30px;letter-spacing:-1px;margin:28px 0 0}h2,p{margin:5px 0 16px}.row{border-top:1px solid #30303d;padding:15px 0}.row:last-child{padding-bottom:0}.grow{flex:1;min-width:135px;overflow-wrap:anywhere}strong{color:#c2adff}label{display:block;margin:14px 0}label input:not([type=checkbox]),select{display:block;width:100%;margin-top:6px}a{color:#c5afff}#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f0eaff;color:#211535;border-radius:12px;z-index:9}#notice:not(:empty){padding:12px 18px}#status{color:#6de1be}.tag{letter-spacing:1.6px;font-size:11px;font-weight:bold;color:#aca4c3}footer{margin-top:18px}[hidden]{display:none!important}@media(max-width:800px){aside{position:static;width:auto;padding:12px}aside button{width:auto}main{margin:0;padding:15px}aside br{display:none}}
 #library{width:min(990px,96vw)}#editor{width:min(670px,96vw)}dialog{max-height:94vh}#tracks{overflow:auto;max-height:40vh;margin-top:12px}.track{display:grid;grid-template-columns:25px 1fr minmax(180px,1fr) 90px 60px;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #363644}.track input{min-width:0;width:100%}.track:has(:checked){background:#28233a}.track small{font-size:13px;color:#d4d1e0}.track small.warn,.warn{color:#ffafae}.track input:invalid,[aria-invalid=true]{border-color:#ed8888}button:disabled{opacity:.48;cursor:default}#defaults label{flex:1;min-width:105px;margin:7px 0}#sample{background:#12131c;padding:15px;border-radius:10px;overflow-wrap:anywhere}#sample label{flex:1;margin:3px 0}#sample input,#sample select{min-width:105px;padding:7px}#docs details{padding:14px 0;border-top:1px solid #383746}summary{cursor:pointer;font-weight:600}code{color:#c6acff}#insert{max-width:220px;padding:6px}#notice{position:fixed}input[type=checkbox]{accent-color:#ad94ff}#count{margin-left:14px}#docs p{margin-top:10px}#library footer{justify-content:space-between}
 #bulk{width:min(1200px,97vw)}#batchControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#batchControls label{flex:1;min-width:110px}.bulkrow{display:grid;grid-template-columns:24px 1fr 1.15fr 75px 85px 85px 134px 30px 40px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #393946;min-width:930px}.bulkrow input,.bulkrow select,.bulkrow button{width:100%;min-width:0;padding:8px}.bulkrow:has(input:first-child:checked){background:#30274b}#folders{display:flex;gap:8px;flex-wrap:wrap}#randomOpts{padding-top:12px}
+aside{overflow:auto}.pair,#transport{display:flex;align-items:center;gap:12px}.pair label{flex:1;min-width:0}#transport{margin:12px 0;justify-content:end}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}textarea{display:block;width:100%;background:#13131c;color:white;font:inherit;padding:12px;border-radius:8px}#prefs input,#prefs select{color:white}#prefs h3{color:#c7b3ff}#alertAudio{color:#ffa38f}
 </style>
-<aside><b><i>❙ı❙ı</i> Ripple</b><br><br><br><button onclick="page(0)">♫　Sound effects</button><button onclick="page(1)">#　Commands</button><button onclick="page(2)">◎　Twitch setup</button><button onclick="page(3)">ⓘ　Documentation</button><br><br><small>Windows · v0.3</small></aside>
+<aside><b><i>❙ı❙ı</i> Ripple</b><br><br><br><button onclick="page(0)">♫　Sound effects</button><button onclick="page(1)">#　Commands</button><button onclick="page(2)">◎　Twitch setup</button><button onclick="page(3)">ⓘ　Documentation</button><button onclick="page(4)">◉　Stream controls</button><button onclick="page(5)">♪　Viewer intros</button><button onclick="page(6)">⚙　Settings</button><br><br><small>Windows · v0.4</small></aside>
 <main><header><div><div class=tag>TWITCH CHAT</div><span id=status>Offline</span></div><div><button id=mute onclick="act('mute')">Mute</button> <button onclick="act('stop')">■ Stop sound</button></div></header>
+<div id=transport><small id=playState></small><button onclick="act('skip')">Skip</button> <button onclick="act('clear')">Clear queue</button></div>
+<small class=warn id=alertAudio></small>
+<section id=channelPanel hidden>
+<header><h2>Stream controls</h2><button onclick="act('info')">Refresh</button></header>
+<small id=streamState></small><p id=current></p>
+<form id=updateStream><label>Stream title<input maxlength=140 id=streamTitle></label>
+<label>Game or category<input id=game list=games placeholder="Search Twitch categories" autocomplete=off></label><datalist id=games></datalist>
+<footer><button class=primary>Save changes</button><button type=button onclick="resetStream()">Discard edits</button></footer></form>
+<p id=outcome></p><hr><h3>Broadcaster permissions</h3>
+<p>Link the channel owner to edit stream information. Chat keeps using its own login. Approve only your own code.</p>
+<strong id=ownerState></strong><p id=authorize hidden><a href="https://www.twitch.tv/activate" target=_blank rel=noopener>Activate on Twitch</a> · <b id=ownerCode></b></p>
+<footer><button onclick="act('link')">Link broadcaster</button><button onclick="act('unlink')">Forget broadcaster</button></footer>
+</section>
+<section id=introPanel hidden><header><h2>Viewer intros</h2><button class=primary onclick="introEdit()">+ Add viewer</button></header>
+<p>Once per live broadcast, on their first qualifying message.</p><small id=liveState></small><div id=introRows></div></section>
+<dialog id=introDlg><header><h2>Viewer intro</h2><button onclick="$('introDlg').close()">Cancel</button></header>
+<form id=introForm>
+<label>Twitch login<input required id=viewer placeholder="Viewer login"></label>
+<label>Greeting · one random option per line<textarea rows=3 id=greeting placeholder="Welcome back, @{user}!"></textarea></label>
+<header><button type=button onclick="chooseIntro(false)">Audio file</button><button type=button onclick="chooseIntro(true)">Random folder</button><button type=button onclick="clearIntro()">No sound</button></header>
+<small id=introPath></small><label id=nested><input type=checkbox id=deep> Include subfolders</label>
+<label>Volume %<input type=number id=introVol min=0 max=100 required></label><label><input type=checkbox id=introOn> Enabled</label>
+<strong id=sampleIntro></strong>
+<footer><button type=button id=tryIntro>Test locally</button><button class=primary>Save</button><button type=button class=warn id=deleteIntro>Remove</button></footer>
+</form></dialog>
+<section id=prefs hidden><form id=settingsForm><header><h2>General settings</h2><button class=primary>Save settings</button></header>
+<label><input type=checkbox id=startup> Start Ripple at Windows sign-in</label>
+<label><input type=checkbox id=dashboard> Open dashboard on launch · disable to start silently</label>
+<label><input type=checkbox id=auto> Connect saved Twitch account automatically</label>
+<label><input type=checkbox id=mods> Allow moderators to change title and game</label>
+<header><h3>Audio routing</h3><button type=button onclick="devices()">Refresh devices</button></header>
+<div class=pair><label>Sound effects<select id=sfx></select></label><button type=button onclick="tone('sfx')">Test SFX</button></div>
+<div class=pair><label>Viewer intros<select id=intro></select></label><button type=button onclick="tone('intro')">Test intros</button></div>
+<label><input type=checkbox id=fallback> Use Windows default if the saved output is missing</label>
+<h3>Playback</h3><div class=grid><label>When busy<select id=playMode><option>Interrupt</option><option>Queue</option><option>Ignore</option><option>Overlap</option></select></label>
+<label>Queue limit<input type=number id=limit min=1 max=100 required></label><label>Queue gap (ms)<input type=number id=gap min=0 max=30000 required></label><label>Overlap limit<input type=number id=parallel min=1 max=10 required></label></div>
+<label><input type=checkbox id=duplicates> Block repeated sources while queued or overlapping</label>
+<h3>Viewer intros</h3><label><input type=checkbox id=skipCommands> Ignore messages beginning with !</label>
+<label>Minimum seconds between introductions<input id=spacing type=number min=0 max=60 required></label>
+<button class=primary>Save settings</button></form></section>
 <div id=manage><header><div><h1 id=heading></h1><p id=sub></p></div><div id=folders><button onclick="bulkEdit()">Bulk edit</button><button onclick="newFolder()">+ Add random folder</button></div><button class=primary id=add></button></header>
 <section><input id=q placeholder="Search assignments" oninput="list()"><span id=count></span><div id=rows></div></section></div>
 <section id=docs hidden>
-<div class=tag>RIPPLE 0.3　 /　 OFFLINE GUIDE</div><h2>Documentation</h2>
+<div class=tag>RIPPLE 0.4　 /　 OFFLINE GUIDE</div><h2>Documentation</h2>
+<details open><summary>Stream controls and chat</summary><p>Connect chat in Twitch setup. Use Stream controls → Link broadcaster and approve channel:manage:broadcast as the channel owner, even when a different account handles chat. Use Refresh after outside edits. Choose an exact category suggestion. The dashboard edits either field independently.</p><p>In Twitch chat !title and !game show current values. Try !title Trucking with friends or !game Grand Theft Auto V. Only the broadcaster can edit unless Settings allows moderators. These names take precedence over custom commands. Local chat tests never update Twitch.</p></details>
+<details><summary>Viewer intros</summary><p>Add a login and a sound, greeting or both. Use {user}, {channel}, {time} or {date}. Separate random greetings with new lines. Test locally never posts or marks a viewer seen. Ripple uses Twitch stream IDs to remember introductions across restarts. Offline messages and the connected chat account are ignored. Commands are ignored by default. Use Queue to avoid cutting off sounds.</p></details>
+<details><summary>Startup, outputs and playback</summary><p>Settings → disable Open dashboard for tray-only launch. Double-click the tray icon to reopen. Save startup again if moving Ripple. Test your selected Windows playback devices before saving. Missing outputs stay silent unless fallback is enabled.</p><p>Interrupt replaces active sounds. Ignore drops new sounds while busy. Queue waits with a configurable gap. Overlap permits concurrent sounds up to the limit. Duplicate blocking compares source paths. Skip ends the oldest sound, Clear queue removes waiting items and Stop or Mute clears everything. Changing modes stops playback.</p></details>
 <details open><summary>Random folders and aliases</summary><p>Sound effects → Add random folder. Choose a local folder, set a command like !laugh and optionally add !lol, !haha as aliases. Each trigger scans for MP3 and WAV files. Subfolders are optional. Hidden files and linked directories are skipped. New files are included automatically.</p><p>Repeat prevention remembers the last choice for that folder until exit, including previews. A lone file can repeat. Aliases share access and cooldowns. Test random sound bypasses cooldowns. Check activity for missing or empty folders.</p></details>
 <details><summary>Bulk editing and removal</summary><p>Bulk edit lets you change rows directly. Check rows for shared settings or removal. Selections persist across filters. Apply to selected updates the draft. Save all changes commits the draft. Cancel discards it. Removal only affects assignments. The previous settings are backed up as settings.json.before-bulk before each bulk save.</p></details>
 <details open><summary>Write a command</summary>
@@ -18,12 +62,12 @@
 <p>Missing arguments, unsupported variables and oversized replies suppress chat output. Use curly braces only for variables. Avoid repeating untrusted viewer text via {args}.</p></details>
 <details open><summary>Variables and parameters</summary><div id=reference></div>
 <p>Time and date follow the Windows PC. Customize the part after the colon with yyyy, MM, dd, dddd, MMMM, HH, h, mm, ss or tt. Uppercase M means month. Lowercase m means minute. Use 2–48 format characters. Example <code>{date:MMMM d, yyyy} at {time:h:mm:ss tt}</code>.</p></details>
-<details><summary>Import and play sounds</summary><p>Choose Add sound and select a folder with MP3 or WAV files directly inside it. Select visible checks the filtered rows. Hidden selections remain selected. Edit suggested commands and volume before importing. Tab moves between command fields. Default volume updates untouched sliders. Global and viewer cooldowns and access apply to the batch. Red rows need correcting.</p><p>Test plays on the default Windows audio device. One sound plays at a time. A new sound interrupts the previous one. Removing an assignment leaves its file intact.</p></details>
+<details><summary>Import and play sounds</summary><p>Choose Add sound and select a folder with MP3 or WAV files directly inside it. Select visible checks the filtered rows. Hidden selections remain selected. Edit suggested commands and volume before importing. Tab moves between command fields. Default volume updates untouched sliders. Global and viewer cooldowns and access apply to the batch. Red rows need correcting.</p><p>Test plays on the default Windows audio device. Interrupt is the default. Change this under Settings. Removing an assignment leaves its file intact.</p></details>
 <details><summary>Permissions and cooldowns</summary><p>Everyone includes all viewers. Subscribers includes moderators and the broadcaster. Mods includes the broadcaster. Broadcaster is channel owner only. Global cooldown covers everyone for that command. Per viewer limits repeat use by one person. Use 0 to disable either timer, up to 86400 seconds.</p></details>
 <details><summary>Twitch and troubleshooting</summary><p>Follow Twitch setup and authorize the account that should reply. Keep the bot running in the tray. It listens even when the stream is offline. If two bots reply, check for duplicate commands in your other bots. Rapid replies can be dropped. Missing sound? Check mute, the original file path and Windows output. Settings live in %LOCALAPPDATA%&#92;RippleBot.</p></details>
-</section><section id=setup hidden><h2>Connect Twitch</h2><p>Register a Public application in the <a href="https://dev.twitch.tv/console/apps" target=_blank rel=noopener>Twitch developer console</a>. Use http://localhost as the redirect URL. Copy only its Client ID.</p>
+</section><section id=setup hidden><button id=resume onclick="act('resume')">Connect saved login</button><h2>Connect Twitch</h2><p>Register a Public application in the <a href="https://dev.twitch.tv/console/apps" target=_blank rel=noopener>Twitch developer console</a>. Use http://localhost as the redirect URL. Copy only its Client ID.</p>
 <label>Public Client ID<input id=client autocomplete=off></label><label>Channel to join, without #<input id=channel></label>
-<button class=primary onclick="act('connect',{client:$('client').value.trim(),channel:$('channel').value.trim().toLowerCase()})">Get sign-in code</button> <button onclick="act('disconnect')">Disconnect</button>
+<button class=primary onclick="act('connect',{client:$('client').value.trim(),channel:$('channel').value.trim().toLowerCase()})">Get sign-in code</button> <button onclick="if(confirm('Forget both saved Twitch logins? Use Exit Ripple in the tray to keep them.'))act('disconnect')" >Disconnect</button>
 <p id=auth hidden>Enter <b id=code></b> at <a href="https://www.twitch.tv/activate" target=_blank rel=noopener>twitch.tv/activate</a> using the account that will speak in chat.</p></section>
 <section><div class=tag>LOCAL CHAT TEST</div><p>Try a command as a viewer. Nothing is sent to Twitch. Cooldowns apply.</p><form id=sim><input id=msg value="!ping"> <button>Run</button></form><footer id=result></footer></section><small id=activity></small></main>
 <dialog id=library><header><h2>Sound library</h2><button onclick="$('library').close()">Close</button></header><small id=folder></small><footer><button onclick="scan(true)">Choose folder</button><button onclick="scan()">Rescan</button></footer><header id=defaults><label>Default volume %<input id=dvol type=number min=0 max=100 value=50></label><label>Global (s)<input id=dg type=number min=0 max=86400 value=10></label><label>Per viewer (s)<input id=dp type=number min=0 max=86400 value=20></label><label>Access<select id=dr><option>Everyone</option><option>Subscribers</option><option>Mods</option><option>Broadcaster</option></select></label></header>
@@ -56,10 +100,14 @@ async function refresh(){
  let v=await api('state'),changed=JSON.stringify(db)!=JSON.stringify(v.db)
  if(!db){$('client').value=v.db.client;$('channel').value=v.db.channel}
  db=v.db;$('status').textContent=v.status;$('lastSound').textContent=$('activity').textContent=v.activity;$('auth').hidden=!v.code;$('code').textContent=v.code;$('mute').textContent=db.mute?'Unmute':'Mute'
- if(changed)list()
+ paint(v,changed);if(changed)list()
 }
 async function act(k,d){await api(k,d);await refresh()}
 function page(n){
+ $('prefs').hidden=n!=6;$('introPanel').hidden=n!=5;$('channelPanel').hidden=n!=4
+ if(n==6)preferences()
+ if(n==4&&$('status').textContent.startsWith('Connected'))act('info')
+
  $('folders').hidden=n!=0;mode=n;document.querySelectorAll('aside button').forEach((b,i)=>b.classList.toggle('active',i==n))
  $('docs').hidden=n!=3;$('manage').hidden=n>=2;$('setup').hidden=n!=2;$('q').value=''
  $('heading').textContent=n?'Chat commands':'Sound effects'
@@ -232,5 +280,81 @@ function edit(r,file=r?.file||'',random=r?.random||false){
  $('editor').showModal();$('editor').scrollTop=0;if(!file)renderSample()
 }
 $('sim').onsubmit=async e=>{e.preventDefault();$('result').textContent=await api('simulate',{msg:$('msg').value})}
+let editTitle=false,editGame=false,lookupTimer,lookupN=0
+function resetStream(){editTitle=editGame=false;refresh()}
+$('streamTitle').oninput=()=>editTitle=true
+$('game').oninput=()=>{
+ editGame=true;clearTimeout(lookupTimer)
+ const q=$('game').value,n=++lookupN
+ lookupTimer=setTimeout(async()=>{
+  const results=await api('categories',{q})
+  if(n==lookupN)$('games').replaceChildren(...results.map(g=>new Option(g.name,g.name)))
+ },350)
+}
+$('updateStream').onsubmit=async e=>{
+ e.preventDefault()
+ if((editTitle&&!$('streamTitle').value.trim())||(editGame&&!$('game').value.trim()))return notify('Use a nonempty title and category or discard your edits.')
+ const text=await api('change',{title:editTitle?$('streamTitle').value:'',game:editGame?$('game').value:''})
+ $('outcome').textContent=text;notify(text);resetStream()
+}
+function paint(v,changed){
+ $('playState').textContent=v.active+' playing · '+v.queued+' queued'
+ $('alertAudio').textContent=v.warning
+ $('streamState').textContent=$('liveState').textContent=(v.live?'LIVE':'No confirmed broadcast')+' · '+v.events
+ $('current').textContent=(v.broadcastName||'—')+' / '+(v.category||'—')
+ if(!editTitle)$('streamTitle').value=v.broadcastName
+ if(!editGame)$('game').value=v.category
+ $('ownerCode').textContent=v.ownerCode;$('authorize').hidden=!v.ownerCode;$('ownerState').textContent=v.ownerState
+ $('resume').hidden=!v.saved||v.status.startsWith('Connected')
+ if(changed){
+  $('introRows').replaceChildren()
+  for(let i of db.intros)row('introRows',i.login+(i.enabled?'':' · Disabled'),[i.message,nameOf(i.file)].filter(Boolean).join(' · '),{Test:async()=>notify(await api('tryIntro',{entry:i})||'Check audio activity'),Edit:()=>introEdit(i)})
+  if(!db.intros.length)$('introRows').textContent='No viewers configured.'
+ }
+}
+let originalLogin='',introFile='',randomIntro=false
+function showFile(){$('introPath').textContent=introFile||'Message only';$('nested').hidden=!randomIntro}
+function clearIntro(){introFile='';randomIntro=false;showFile()}
+async function chooseIntro(random){
+ let file=await api(random?'folder':'browse')
+ if(file){introFile=file;randomIntro=random;showFile()}
+}
+function introEdit(i){
+ originalLogin=i?.login||'';$('viewer').value=originalLogin;$('greeting').value=i?.message||''
+ introFile=i?.file||'';randomIntro=i?.random||false;showFile()
+ $('deep').checked=!!i?.recursive;$('introVol').value=i?.volume??50;$('introOn').checked=i?.enabled??true
+ $('sampleIntro').textContent='';$('deleteIntro').hidden=!i;$('introDlg').showModal()
+}
+function entry(){return {login:$('viewer').value.trim().replace(/^@/,'').toLowerCase(),message:$('greeting').value.trim(),file:introFile,random:randomIntro,recursive:$('deep').checked,volume:+$('introVol').value,enabled:$('introOn').checked}}
+$('introForm').onsubmit=async e=>{e.preventDefault();await act('intro',{entry:entry(),old:originalLogin});$('introDlg').close()}
+$('tryIntro').onclick=async()=>{$('sampleIntro').textContent=await api('tryIntro',{entry:entry()})||'Sound only'}
+$('deleteIntro').onclick=async()=>{if(confirm('Remove this introduction?')){await act('dropIntro',{login:originalLogin});$('introDlg').close()}}
+function tone(key){let device=$(key).value;return act('tone',{device:device=='same'?$('sfx').value:device})}
+async function devices(first=false){
+ let list=await api('devices')
+ for(let k of ['sfx','intro']){
+  let el=$(k),selected=first?db.settings[k]:el.value
+  el.replaceChildren(new Option('Windows default',''))
+  if(k=='intro')el.add(new Option('Use SFX output','same'))
+  for(let [id,name] of Object.entries(list))el.add(new Option(name,id))
+  if(selected&&selected!='same'&&!list[selected])el.add(new Option('Unavailable · saved output',selected))
+  el.value=selected
+ }
+}
+const control=k=>$(k=='mode'?'playMode':k)
+function preferences(){
+ for(let [k,v] of Object.entries(db.settings)){
+  if(typeof v=='boolean')control(k).checked=v;else control(k).value=v
+ }
+ devices(true)
+}
+$('settingsForm').onsubmit=async e=>{
+ e.preventDefault()
+ let settings={}
+ for(let [k,v] of Object.entries(db.settings)){
+  let field=control(k);settings[k]=typeof v=='boolean'?field.checked:typeof v=='number'?+field.value:field.value
+ }
+ await act('settings',settings);notify('Settings saved')
+}
 refresh().then(()=>{page(0);setInterval(refresh,3000)})
 </script></html>

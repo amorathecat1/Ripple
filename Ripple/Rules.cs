@@ -19,6 +19,8 @@ class SoundPicker {
  }
 }
 class Rules {
+ public Options settings {get;set;}=new();
+ public List<Intro> intros {get;set;}=new();
  public List<Rule> items {get;set;} = new();
  public string folder {get;set;}="";
  public string channel {get;set;}="";
