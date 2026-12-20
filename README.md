@@ -2,7 +2,7 @@
 
 A lightweight, local-first Twitch chatbot for Windows, created by **Amorathecat** with substantial AI-assisted development. Designed from a streamer's perspective: quick setup, native sound playback, and a browser dashboard without bundling a browser.
 
-**Current tested preview: v0.5.2** · Windows x64 · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Setup and upgrade guide](docs/START-HERE.txt)
+**Current preview: v0.5.3** · Windows x64 · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) · [Setup and upgrade guide](docs/START-HERE.txt)
 
 ## Features
 
@@ -48,7 +48,7 @@ dotnet run --project checks/checks.csproj
 dotnet publish Ripple/Ripple.csproj -c Release -r win-x64 --self-contained true
 ```
 
-The application is in `Ripple/bin/Release/net10.0-windows/win-x64/publish/`. The C# checks use simulated Twitch and OBS responses and don't replace live Windows integration testing. See [checks/README.txt](checks/README.txt).
+The application is in `Ripple/bin/Release/net10.0-windows/win-x64/publish/`. The C# checks compile the same production logic and use simulated Twitch and OBS responses and don't replace live Windows integration testing. See [checks/README.txt](checks/README.txt).
 
 ## License
 

@@ -3,18 +3,17 @@ using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-record Reward(string id,string title,string file,bool random,bool recursive,int volume,bool enabled,bool video);
 partial class Program{
  static CancellationTokenSource rewardSession=new(),videoSession=new();
  static string rewardStatus="Disabled",obsStatus="Not connected";
  static Queue<Reward> videos=new();
  static bool videoPlaying;
- static Task videoTask=Task.CompletedTask;
+ static Task videoTask=Task.CompletedTask,rewardTask=Task.CompletedTask;
  static string obsSecret=>Path.Combine(home,"obs.dat");
  static void RestartRewards(){
-  rewardSession.Cancel();rewardSession=new();
+  ReplaceSession(ref rewardSession,rewardTask);
   rewardStatus=db.rewards.Any(x=>x.enabled)?"Waiting for broadcaster":"Disabled";
-  if(owner!=""&&broadcast!=""&&db.rewards.Any(x=>x.enabled))_=RewardLoop(owner,rewardSession.Token);
+  if(!shuttingDown&&owner!=""&&broadcast!=""&&db.rewards.Any(x=>x.enabled))rewardTask=RewardLoop(owner,rewardSession.Token);
  }
  static async Task RewardLoop(string token,CancellationToken ct){
   while(!ct.IsCancellationRequested){
@@ -25,7 +24,7 @@ partial class Program{
      if(r!=null)PlayReward(r);
      return Task.CompletedTask;
     },()=>rewardStatus="Listening",ct);
-   }catch(Exception){if(ct.IsCancellationRequested)return;rewardStatus="Reconnecting · check broadcaster authorization";}
+   }catch(Exception e){if(ct.IsCancellationRequested)return;if(!RetryPolicy.IsTransient(e)){rewardStatus="Reward connection failed · "+e.Message;return;}rewardStatus="Reconnecting · check broadcaster authorization";}
    try{await Task.Delay(10000,ct);}catch{return;}
   }
  }
@@ -34,6 +33,7 @@ partial class Program{
   return (await ApiCall("channel_points/custom_rewards?broadcaster_id="+broadcast,token:owner)).EnumerateArray().Select(x=>new{id=Str(x,"id"),title=Str(x,"title")}).ToArray();
  }
  static void PlayReward(Reward r){
+  if(shuttingDown)return;
   if(db.mute){activity="Muted reward";return;}
   if(!r.video){Submit(new(new("reward-"+r.id,r.file,volume:r.volume,random:r.random,recursive:r.recursive),false));return;}
   if(db.obsSource==""){activity="Configure OBS media source first";return;}
@@ -45,9 +45,10 @@ partial class Program{
   videoPlaying=true;videoTask=PlayAfter(videoTask,r,videoSession.Token);
  }
  static async Task PlayAfter(Task prior,Reward r,CancellationToken ct){try{await prior;}catch{}if(!ct.IsCancellationRequested)await PlayVideo(r,ct);}
- static void SkipVideo(){videoSession.Cancel();videoSession=new();videoPlaying=false;if(videos.TryDequeue(out var next))PlayReward(next);}
- static void StopVideo(){videoSession.Cancel();videoSession=new();videos.Clear();videoPlaying=false;}
+ static void SkipVideo(){ReplaceSession(ref videoSession,videoTask);videoPlaying=false;if(videos.TryDequeue(out var next))PlayReward(next);}
+ static void StopVideo(){ReplaceSession(ref videoSession,videoTask);videos.Clear();videoPlaying=false;}
  static async Task PlayVideo(Reward r,CancellationToken ct){
+  string source=db.obsSource;int port=db.obsPort;string password="";bool restartRequested=false;
   try{
    string path=r.file;
    if(r.random){
@@ -55,26 +56,28 @@ partial class Program{
     if(files.Length==0)throw new Exception("No video clips found");path=files[Random.Shared.Next(files.Length)];
    }
    if(!File.Exists(path))throw new Exception("Video missing");
-   using var ws=await ConnectObs(ct);
-   var source=db.obsSource;
+   password=ObsPassword();
+   using var ws=await ObsProtocol.Connect(port,()=>password,ct);obsStatus="Connected";
    await ObsRequest(ws,"SetInputSettings",new{inputName=source,inputSettings=new{is_local_file=true,local_file=path,looping=false},overlay=true},ct);
    await ObsRequest(ws,"SetInputVolume",new{inputName=source,inputVolumeMul=r.volume/100d},ct);
+   restartRequested=true;
    await ObsRequest(ws,"TriggerMediaInputAction",new{inputName=source,mediaAction="OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART"},ct);
    activity="Playing reward · "+Path.GetFileName(path);
-   try{
-    await Task.Delay(750,ct);
+   await Task.Delay(750,ct);
     var end=DateTime.UtcNow.AddHours(2);
     while(DateTime.UtcNow<end){
      var result=await ObsRequest(ws,"GetMediaInputStatus",new{inputName=source},ct);
      if(Str(result,"mediaState") is "OBS_MEDIA_STATE_ENDED" or "OBS_MEDIA_STATE_STOPPED" or "OBS_MEDIA_STATE_ERROR" or "OBS_MEDIA_STATE_NONE")break;
      await Task.Delay(700,ct);
     }
-   }finally{
-    if(ct.IsCancellationRequested)try{using var cleanup=new CancellationTokenSource(3000);using var stopWs=await ConnectObs(cleanup.Token);await ObsRequest(stopWs,"TriggerMediaInputAction",new{inputName=source,mediaAction="OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP"},cleanup.Token);}catch{}
-   }
-  }catch(Exception e){if(!ct.IsCancellationRequested)activity="OBS · "+e.Message;}
+
+  }catch(Exception e){if(!ct.IsCancellationRequested){activity="OBS · "+e.Message;obsStatus=e.Message;}}
   finally{
-   if(!ct.IsCancellationRequested){videoPlaying=false;if(videos.TryDequeue(out var next)){await Task.Yield();PlayReward(next);}}
+   if(ct.IsCancellationRequested&&restartRequested){
+    try{using var cleanup=new CancellationTokenSource(3000);using var stopWs=await ObsProtocol.Connect(port,()=>password,cleanup.Token);await ObsRequest(stopWs,"TriggerMediaInputAction",new{inputName=source,mediaAction="OBS_WEBSOCKET_MEDIA_INPUT_ACTION_STOP"},cleanup.Token);}
+    catch(Exception e){if(!shuttingDown)activity="OBS stop · "+e.Message;}
+   }
+   if(!ct.IsCancellationRequested){videoPlaying=false;if(!shuttingDown&&videos.TryDequeue(out var next))PlayReward(next);}
   }
  }
  static bool VideoFile(string p)=>Path.GetExtension(p).ToLowerInvariant() is ".mp4" or ".mkv" or ".webm" or ".mov" or ".avi";

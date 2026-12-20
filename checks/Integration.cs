@@ -6,6 +6,10 @@ partial class Program{
  static Rules db=new();
  static CancellationTokenSource session=new();
  static Task Connect(bool b,CancellationToken c,bool a)=>Task.CompletedTask;
+ static string separateOwner="";
+ static string owner=>separateOwner;
+ static void RestartRewards(){}
+ static void ReplaceSession(ref CancellationTokenSource source,Task operation){source.Cancel();source.Dispose();source=new();}
  record Job(Rule r,bool intro);
  static void Submit(Job job){}
  static Fake fake=new();
@@ -32,7 +36,7 @@ partial class Program{
   }
  }
  public static async Task ValidateV4(){
-  accessChat=owner="mock";broadcast="12";
+  accessChat=separateOwner="mock";broadcast="12";
   await ChatControl("!title","no",2);
   await ChatControl("!game","Just Chatting",0);
   if(fake.sent!=0)throw new Exception();
@@ -57,6 +61,8 @@ partial class Program{
   fake.stream="22";
   if(await Welcome(viewer,session.Token)!="Hi ginger")throw new Exception();
   if(Policy.ActionFor(new(),1,0,false)!="interrupt"||Policy.ActionFor(new(mode:"Ignore"),1,0,false)!="reject"||Policy.ActionFor(new(mode:"Queue"),1,2,false)!="wait"||Policy.ActionFor(new(mode:"Queue"),1,10,false)!="reject"||Policy.ActionFor(new(mode:"Overlap"),2,0,false)!="start"||Policy.ActionFor(new(mode:"Overlap"),3,0,false)!="reject")throw new Exception();
+  Unlink();
+  if(owner!=""||ownerState!="Not linked"||ownerCode!="")throw new Exception("Unlink state");
   Directory.Delete(home,true);
   Console.WriteLine("Channel, permissions, failures, intro persistence and queue policies passed");
  }

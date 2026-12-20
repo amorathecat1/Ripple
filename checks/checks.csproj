@@ -1,10 +1,11 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
-
+  <ItemGroup>
+    <Compile Include="../Ripple/AuthSetup.cs;../Ripple/Channel.cs;../Ripple/CommandLists.cs;../Ripple/ObsProtocol.cs;../Ripple/Options.cs;../Ripple/Renderer.cs;../Ripple/Rules.cs;../Ripple/Reward.cs;../Ripple/RetryPolicy.cs" Link="Production/%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

@@ -1,3 +1,4 @@
+#nullable enable
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
@@ -7,15 +8,16 @@ using System.Text.RegularExpressions;
 partial class Program{
  static string accessChat="",ownerCode="",ownerState="Not linked",broadcast="",broadcastName="",category="",live="",events="Waiting for Twitch";
  static CancellationTokenSource manager=new();
+ static Task managerTask=Task.CompletedTask;
  static string ownerFile=>Path.Combine(home,"owner.dat");
  static void Link(bool fresh){
-  manager.Cancel();manager=new();separateOwner="";ownerCode="";ownerState="Connecting";
-  _=Connect(fresh,manager.Token,true);
+  ReplaceSession(ref manager,managerTask);separateOwner="";ownerCode="";ownerState="Connecting";
+  managerTask=Connect(fresh,manager.Token,true);
  }
  static void Unlink(){
   manager.Cancel();separateOwner="";ownerCode="";ownerState="Not linked";File.Delete(ownerFile);RestartRewards();
  }
- static async Task<JsonElement> ApiCall(string path,object body=null,string token=null,CancellationToken ct=default){
+ static async Task<JsonElement> ApiCall(string path,object? body=null,string? token=null,CancellationToken ct=default){
   if(ct==default)ct=session.Token;
   var key=token??accessChat;
   if(key=="")throw new Exception("Connect Twitch chat first");
@@ -24,7 +26,7 @@ partial class Program{
   if(body!=null)req.Content=JsonContent.Create(body);
   using var res=await http.SendAsync(req,ct);
   ct.ThrowIfCancellationRequested();
-  if(!res.IsSuccessStatusCode)throw new Exception("Twitch returned "+(int)res.StatusCode+". Check authorization and input.");
+  if(!res.IsSuccessStatusCode)throw new HttpRequestException("Twitch returned "+(int)res.StatusCode+". Check authorization and input.",null,res.StatusCode);
   if((int)res.StatusCode==204)return default;
   var result=JsonSerializer.Deserialize<JsonElement>(await res.Content.ReadAsStringAsync(ct));
   ct.ThrowIfCancellationRequested();return result.GetProperty("data");

@@ -6,19 +6,22 @@ using System.Text;
 using System.Text.Json;
 partial class Program{
  static CancellationTokenSource session=new();
+ static Task chatTask=Task.CompletedTask;
  static HttpClient http=new(){BaseAddress=new Uri("https://id.twitch.tv/oauth2/"),Timeout=TimeSpan.FromSeconds(20)};
  static string chatUser="",chatLogin="",chatOwner="";
  static string owner=>chatOwner!=""?chatOwner:separateOwner;
  static string separateOwner="";
  static string EffectiveOwnerState=>chatOwner!=""?"Linked through chat as "+chatLogin:ownerState;
  static void Disconnect(){session.Cancel();manager.Cancel();File.Delete(ownerFile);File.Delete(auth);separateOwner=chatOwner=accessChat=broadcast=live=broadcastName=category=chatUser=chatLogin="";ownerState="Not linked";ownerCode=code="";events="Waiting for Twitch";status="Offline";RestartRewards();}
- static void Start(bool fresh){session.Cancel();session=new();chatOwner=accessChat=chatUser=chatLogin="";if(db.channel!=""&&File.Exists(ownerFile))Link(false);RestartRewards();_=Connect(fresh,session.Token);}
+ static void Start(bool fresh){ReplaceSession(ref session,chatTask);chatOwner=accessChat=chatUser=chatLogin="";if(db.channel!=""&&File.Exists(ownerFile))Link(false);RestartRewards();chatTask=Connect(fresh,session.Token);}
  static async Task Connect(bool fresh,CancellationToken ct,bool admin=false){
   string file=admin?ownerFile:auth;
   string scopes=admin?"channel:manage:broadcast channel:read:redemptions":"user:read:chat user:write:chat channel:manage:broadcast channel:read:redemptions";
   async Task<JsonElement> Post(string path,Dictionary<string,string> form){
    form["client_id"]=AuthSetup.ClientId;
-   using var result=await http.PostAsync(path,new FormUrlEncodedContent(form),ct);
+   using var body=new FormUrlEncodedContent(form);
+   using var result=await http.PostAsync(path,body,ct);
+   if((int)result.StatusCode==429||(int)result.StatusCode>=500)throw new HttpRequestException("Twitch authorization service temporarily unavailable.",null,result.StatusCode);
    var data=JsonSerializer.Deserialize<JsonElement>(await result.Content.ReadAsStringAsync(ct));
    ct.ThrowIfCancellationRequested();return data;
   }
@@ -48,6 +51,7 @@ partial class Program{
      Store(token);Code("");break;
     }
    }
+   int failures=0;
    while(!ct.IsCancellationRequested){
     try{
      var token=JsonSerializer.Deserialize<JsonElement>(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser));
@@ -74,7 +78,7 @@ partial class Program{
      int lifetime=Math.Min(3000,v.GetProperty("expires_in").GetInt32()-100);
      if(admin){
       if(nick!=db.channel){Set("Wrong account. Sign in as "+db.channel);return;}
-      separateOwner=access;Set("Linked as "+nick);RestartRewards();
+      separateOwner=access;Set("Linked as "+nick);RestartRewards();failures=0;
       await Task.Delay(TimeSpan.FromSeconds(lifetime),ct);continue;
      }
      using var connection=CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -84,15 +88,17 @@ partial class Program{
      chatOwner=nick==db.channel&&granted.Contains("channel:manage:broadcast")&&granted.Contains("channel:read:redemptions")?access:"";
      broadcast=Str((await ApiCall("users?login="+db.channel,ct:connection.Token))[0],"id");
      await Info();await CheckLive(connection.Token);RestartRewards();
-     await ChatSocket(connection.Token);
-    }catch(Exception e)when(e is IOException or WebSocketException or HttpRequestException or OperationCanceledException){
+     await ChatSocket(connection.Token,()=>failures=0);
+    }catch(Exception e)when(RetryPolicy.IsTransient(e)){
      if(ct.IsCancellationRequested)return;
-     activity="Twitch connection interrupted; reconnecting";
+     failures=Math.Min(failures+1,6);
+     activity="Twitch connection interrupted; reconnecting in "+RetryPolicy.Backoff(failures).TotalSeconds+"s";
+     if(admin){separateOwner="";Set("Reconnecting");RestartRewards();}
     }
     if(!admin){accessChat=chatOwner=live="";events="Reconnecting";status="Reconnecting";RestartRewards();}
-    await Task.Delay(2000,ct);
+    await Task.Delay(RetryPolicy.Backoff(failures),ct);
    }
-  }catch(Exception e){if(!ct.IsCancellationRequested){if(admin)separateOwner="";else accessChat=chatOwner="";Code("");Set("Connection failed · "+e.Message);RestartRewards();}}
+  }catch(Exception e){if(!ct.IsCancellationRequested&&!shuttingDown){if(admin)separateOwner="";else accessChat=chatOwner="";Code("");Set("Connection failed · "+e.Message);RestartRewards();}}
  }
  static readonly Queue<string> eventIds=new();
  static readonly HashSet<string> eventSet=new();
@@ -128,7 +134,7 @@ partial class Program{
   try{var result=await pending;if(result!="")await SendChat([result],ct);}
   catch(Exception e){if(!ct.IsCancellationRequested){activity=e.Message;await SendChat(["Ripple could not complete the request. Check the dashboard."],ct);}}
  }
- static async Task ChatSocket(CancellationToken ct){
+ static async Task ChatSocket(CancellationToken ct,Action connected){
   await EventSocket(accessChat, new[]{("channel.chat.message",new Dictionary<string,string>{{"broadcaster_user_id",broadcast},{"user_id",chatUser}}),("stream.online",new Dictionary<string,string>{{"broadcaster_user_id",broadcast}}),("stream.offline",new Dictionary<string,string>{{"broadcaster_user_id",broadcast}})}, async (type,e)=>{
    if(type=="stream.online"){live=Str(e,"id");return;}
    if(type=="stream.offline"){live="";return;}
@@ -152,7 +158,7 @@ partial class Program{
    if(note!="No active command")activity=user+" · "+note;
    if(reply!="")_=SendChat([reply],ct);
    await Task.CompletedTask;
-  },()=>{status="Connected as "+chatLogin;events="EventSub connected";},ct);
+  },()=>{status="Connected as "+chatLogin;events="EventSub connected";connected();},ct);
  }
  static async Task EventSocket(string token,(string type,Dictionary<string,string> condition)[] subscriptions,Func<string,JsonElement,Task> onEvent,Action ready,CancellationToken ct){
   var uri=new Uri("wss://eventsub.wss.twitch.tv/ws");ClientWebSocket previous=null;

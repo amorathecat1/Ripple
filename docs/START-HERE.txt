@@ -1,4 +1,4 @@
-RIPPLE 0.5.2 | Windows x64 preview | December 20, 2026
+RIPPLE 0.5.3 | Windows x64 preview | December 20, 2026
 
 UPGRADE
 1. Exit your previous Ripple version via its tray menu. Keep the old folder.
@@ -20,10 +20,12 @@ UPGRADE
    because v0.5.1 uses Ripple's own registered public application.
 
 WHAT'S NEW
+- v0.5.3: Maintenance improvements to reconnect handling, tray exit, OBS stop,
+  shared production checks and build security auditing. No new features.
 - v0.5.2: OBS WebSocket JSON protocol explicitly negotiated. Test connection
   reports the server close code, authentication errors, timeout stage, and
   media source type. Successful and rejected mock WebSocket tests passed.
-  Actual OBS connection still needs testing. All other features unchanged.
+  User subsequently confirmed OBS video playback.
 - v0.5.1: Built-in public Ripple Twitch Client ID, browser-based device
   authorization, optional automatic channel selection and login migration.
 - EventSub WebSocket chat and Helix sending replace IRC, with message

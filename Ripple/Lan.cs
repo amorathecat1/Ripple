@@ -32,7 +32,7 @@ partial class Program{
     res.ContentType="application/json";
     var d=JsonSerializer.Deserialize<JsonElement>(await new StreamReader(req.InputStream).ReadToEndAsync());
     var value=await ui.InvokeAsync<object>(()=>{
-     if(lanUrl!=prefix||lanKey==""||req.Headers["X-Ripple-Key"]!=lanKey)throw new Exception("Session ended");
+     if(shuttingDown||lanUrl!=prefix||lanKey==""||req.Headers["X-Ripple-Key"]!=lanKey)throw new Exception("Session ended");
      switch(req.RawUrl){
       case "/state":return new{sounds=db.items.Where(x=>x.enabled&&x.file!="").Select(x=>x.cmd).ToArray(),queued=waiting.Count,active=playing.Count,mute=db.mute,video=videoPlaying,rewards=db.rewards.Where(x=>x.enabled).Select(x=>new{x.id,x.title}).ToArray()};
       case "/play":var r=db.items.Find(x=>x.enabled&&x.file!=""&&x.cmd==Str(d,"cmd"));if(r!=null)Trigger(r);break;

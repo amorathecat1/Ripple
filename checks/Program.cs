@@ -68,3 +68,14 @@ try{
  Console.WriteLine("v0.5.1 OAuth identity migration, rollback backups, channel selection and trusted activation URL passed");
 }finally{authDir.Delete(true);}
 await ObsTests.Run();
+
+// Tests run the same retry policy compiled into Ripple.
+if(!RetryPolicy.IsTransient(new HttpRequestException("busy",null,System.Net.HttpStatusCode.TooManyRequests))
+ ||!RetryPolicy.IsTransient(new HttpRequestException("server",null,System.Net.HttpStatusCode.ServiceUnavailable))
+ ||!RetryPolicy.IsTransient(new IOException())
+ ||RetryPolicy.IsTransient(new HttpRequestException("forbidden",null,System.Net.HttpStatusCode.Forbidden))
+ ||RetryPolicy.IsTransient(new HttpRequestException("bad input",null,System.Net.HttpStatusCode.BadRequest))
+ ||RetryPolicy.Backoff(1)!=TimeSpan.FromSeconds(2)
+ ||RetryPolicy.Backoff(100)!=TimeSpan.FromSeconds(60))
+ throw new Exception("Retry policy");
+Console.WriteLine("Transient HTTP retry classification and capped backoff passed");

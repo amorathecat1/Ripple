@@ -1,0 +1,48 @@
+name: Build current Windows preview
+on:
+  push:
+    branches: [main]
+    paths: ['Ripple/**', 'checks/**', '.github/workflows/release.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ripple-current-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Tests and Windows build with dependency audit
+        shell: pwsh
+        run: |
+          dotnet run --project checks/checks.csproj -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish Ripple/Ripple.csproj -c Release -r win-x64 --self-contained true -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package and publish new version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [xml]$project = Get-Content Ripple/Ripple.csproj
+          $version = 'v' + $project.Project.PropertyGroup.Version
+          if ($version -notmatch '^v\d+\.\d+\.\d+$') { throw 'Invalid release version' }
+          gh release view $version --repo $env:GH_REPO 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Release already exists; leaving it unchanged.'; exit 0 }
+          New-Item -ItemType Directory -Path package | Out-Null
+          Copy-Item publish/Ripple.exe package/
+          Copy-Item LICENSE package/LICENSE.txt
+          Copy-Item docs/START-HERE.txt package/
+          Copy-Item licenses/NAudio-LICENSE.txt package/
+          Compress-Archive package/* "Ripple-$version-Windows-x64.zip"
+          gh release create $version "Ripple-$version-Windows-x64.zip" --repo $env:GH_REPO --target $env:GITHUB_SHA --title "Ripple $version (Windows preview)" --prerelease --notes "Unsigned Windows x64 preview built from source. Automated checks passed. See CHANGELOG.md for changes; live Windows/Twitch/OBS and resource usage regression testing is pending."
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

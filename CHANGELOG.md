@@ -2,6 +2,15 @@
 
 All versions are Windows x64 previews. Historical source snapshots are preserved as separate commits.
 
+## v0.5.3 — 2026-12-20
+- Maintenance: format C# without changing its syntax, retain historical version tags.
+- Compile shared production source directly in cross-platform checks instead of duplicating files.
+- Retry temporary Twitch HTTP failures with capped exponential backoff; report authorization failures.
+- Cancel playback and network sessions on tray exit; attempt OBS stop using the original source and connection.
+- Avoid overlapping periodic dashboard refresh requests; enable NuGet vulnerability auditing.
+- Updated Windows Actions workflow. No new runtime dependency or interface feature.
+- Windows live Twitch/OBS, shutdown and RAM/CPU regression testing is pending.
+
 ## v0.5.2 — 2026-12-20
 - OBS WebSocket JSON subprotocol negotiation, explicit authentication/close diagnostics and media source validation.
 - User confirmed OBS video reward playback works after correcting the copied OBS password. Observed 68.7 MB RAM and 0% reported CPU while Ripple was idle.

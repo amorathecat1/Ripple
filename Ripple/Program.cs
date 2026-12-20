@@ -13,6 +13,7 @@ partial class Program {
  static Rules db=new();
  static Control ui=new();
 
+ static bool shuttingDown;
  static string status="Offline",activity="Ready",code="";
  static void Open()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
  static void Persist(){File.WriteAllText(config+".tmp",JsonSerializer.Serialize(db));File.Move(config+".tmp",config,true);}
@@ -39,12 +40,12 @@ partial class Program {
    Devices();
    var menu=new ContextMenuStrip();
    menu.Items.Add("Open dashboard",null,(_,_)=>Open());
-   menu.Items.Add("Stop sound",null,(_,_)=>StopAll());
-   menu.Items.Add("Exit Ripple",null,(_,_)=>Application.Exit());
+   menu.Items.Add("Stop sound",null,(_,_)=>{StopAll();StopVideo();});
+   menu.Items.Add("Exit Ripple",null,async (_,_)=>await ExitRipple());
    using var icon=new NotifyIcon{Icon=new System.Drawing.Icon(typeof(Program).Assembly.GetManifestResourceStream("Ripple.Ripple.ico")!),Visible=true,Text="Ripple • Twitch bot",ContextMenuStrip=menu};
    icon.DoubleClick+=(_,_)=>Open();
    var html=new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("Ripple.index.html")!).ReadToEnd();
-   _=Task.Run(async()=>{while(server.IsListening){var c=await server.GetContextAsync();_=Handle(c,html);}});
+   _=Task.Run(async()=>{try{while(server.IsListening){var c=await server.GetContextAsync();_=Handle(c,html);}}catch(HttpListenerException)when(!server.IsListening){}catch(ObjectDisposedException){}});
    ui.BeginInvoke(new Action(()=>{if(db.settings.auto&&File.Exists(auth))Start(false);if(db.settings.dashboard&&!Environment.GetCommandLineArgs().Contains("--silent"))Open();}));
    Application.Run();
   }catch(Exception ex){MessageBox.Show(ex.Message,"Ripple startup");}
@@ -70,6 +71,7 @@ partial class Program {
   }catch{}
  }
  static async Task<string> Remote(string path,JsonElement d){
+  if(shuttingDown)throw new InvalidOperationException("Ripple is shutting down.");
   object value;
   switch(path){
    case "/rewards":value=await RewardList();break;
@@ -175,6 +177,7 @@ partial class Program {
     var chosen=AuthSetup.Channel(Get("channel"));
     if(db.channel!=chosen)Disconnect();db.channel=chosen;db.client=AuthSetup.ClientId;Persist();Start(true);break;
    case "/disconnect":Disconnect();break;
+   default:throw new InvalidOperationException("Unknown dashboard action.");
   }return true;
  }
 }

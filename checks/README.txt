@@ -1,2 +1,4 @@
-Run dotnet run --project checks from the extracted source root to exercise the C# tests. Integration.cs uses simulated HTTP responses and a temporary history file. The source snapshot duplicates Rules, Renderer, Channel and Options for cross-platform tests. Keep these copies in sync if editing.
-Optional dashboard test uses Python Playwright. Set BROWSER_BIN to a local Chromium executable for this test only. Ripple does not ship or require it.
+Run dotnet run --project checks/checks.csproj -c Release from the source root.
+The checks link production logic directly, and simulate Twitch and OBS responses.
+They do not exercise actual Windows audio, live Twitch, LAN, or OBS playback.
+Optional dashboard test uses Python Playwright and BROWSER_BIN; Ripple does not ship or require Chromium.

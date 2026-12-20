@@ -9,7 +9,7 @@ partial class Program{
   public AudioFileReader source;
   public WasapiOut output;
   public MMDevice endpoint;
-  public void Dispose(){output?.Dispose();source?.Dispose();endpoint?.Dispose();}
+  public void Dispose(){try{output?.Dispose();}finally{try{source?.Dispose();}finally{endpoint?.Dispose();}}}
  }
  static List<Voice> playing=new();
  static Queue<Job> waiting=new();
@@ -34,6 +34,7 @@ partial class Program{
  static void Trigger(Rule r)=>Submit(new(r,false));
  static void Play(string file,int volume)=>Trigger(new("preview",file,volume:volume));
  static void Submit(Job job){
+  if(shuttingDown)return;
   if(db.mute){activity="Muted";return;}
   bool duplicate=playing.Any(v=>v.job.rule.file==job.rule.file)||waiting.Any(v=>v.rule.file==job.rule.file);
   var decision=Policy.ActionFor(db.settings,playing.Count,waiting.Count,duplicate);
@@ -44,11 +45,12 @@ partial class Program{
  }
  static void StopAll(){
   wake++;gapUntil=0;waiting.Clear();
-  foreach(var v in playing.ToArray()){playing.Remove(v);v.Dispose();}
+  foreach(var v in playing.ToArray()){playing.Remove(v);DisposeVoice(v);}
  }
+ static void DisposeVoice(Voice v){try{v.Dispose();}catch(Exception e){activity="Audio cleanup · "+e.Message;}}
  static void End(Voice v){
   if(!playing.Remove(v))return;
-  v.Dispose();
+  DisposeVoice(v);
   if(waiting.Count==0)return;
   gapUntil=Environment.TickCount64+db.settings.gap;
   Pump(++wake);

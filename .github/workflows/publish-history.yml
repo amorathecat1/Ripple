@@ -1,9 +1,6 @@
 name: Publish Windows preview releases
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish-history.yml']
 
 permissions:
   contents: write
@@ -35,11 +32,11 @@ jobs:
           - version: v0.5.2
             sha: 6c7d1d6812ad93af67892b701edf095a4105a03a
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ matrix.sha }}
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
       - name: Test and build

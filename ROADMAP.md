@@ -42,6 +42,10 @@ The release includes startup settings, WASAPI routing, playback policies, viewer
 ## v0.5.2 OBS connection diagnostic preview
 - Explicit OBS JSON protocol negotiation and detailed close codes, connection and source checks. Mock WebSocket authentication, successful requests and rejected authentication passed. User confirmed OBS connection and actual video redemption playback after correcting the copied password; no confirmed underlying OBS network bug. Reported 68.7 MB RAM and 0% reported CPU while Ripple was idle. Restart behavior depends on enabling automatic connection in Settings. Remaining checks: LAN, long-term reconnect and live viewer intro transitions.
 
+## v0.5.3 maintenance preview
+- Readability, actual shared-source test coverage, retry backoff, graceful tray exit and OBS cleanup, dependency auditing and updated build automation.
+- No new user-facing feature or runtime dependency. Pending live Windows regression measurements; prior v0.5.2 remains available.
+
 ## Later ideas • tentative order
 1. Original 15-key Stream Deck integration using the same redemption and playback actions. Explore dynamic button states.
 
