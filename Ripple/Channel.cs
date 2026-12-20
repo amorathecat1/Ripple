@@ -5,15 +5,15 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 partial class Program{
- static string accessChat="",owner="",ownerCode="",ownerState="Not linked",broadcast="",broadcastName="",category="",live="",events="Waiting for Twitch";
+ static string accessChat="",ownerCode="",ownerState="Not linked",broadcast="",broadcastName="",category="",live="",events="Waiting for Twitch";
  static CancellationTokenSource manager=new();
  static string ownerFile=>Path.Combine(home,"owner.dat");
  static void Link(bool fresh){
-  manager.Cancel();manager=new();owner="";ownerCode="";ownerState="Connecting";
+  manager.Cancel();manager=new();separateOwner="";ownerCode="";ownerState="Connecting";
   _=Connect(fresh,manager.Token,true);
  }
  static void Unlink(){
-  manager.Cancel();owner="";ownerCode="";ownerState="Not linked";File.Delete(ownerFile);
+  manager.Cancel();separateOwner="";ownerCode="";ownerState="Not linked";File.Delete(ownerFile);RestartRewards();
  }
  static async Task<JsonElement> ApiCall(string path,object body=null,string token=null,CancellationToken ct=default){
   if(ct==default)ct=session.Token;
@@ -77,42 +77,6 @@ partial class Program{
  static async Task CheckLive(CancellationToken ct){
   var data=await ApiCall("streams?user_id="+broadcast,ct:ct);
   live=data.GetArrayLength()==0?"":Str(data[0],"id");
- }
- static async Task Watch(string token,CancellationToken ct){
-  accessChat=token;
-  while(!ct.IsCancellationRequested){
-   try{
-    broadcast=Str((await ApiCall("users?login="+db.channel,ct:ct))[0],"id");
-    await Info();ct.ThrowIfCancellationRequested();await CheckLive(ct);
-    using var ws=new ClientWebSocket();
-    await ws.ConnectAsync(new Uri("wss://eventsub.wss.twitch.tv/ws"),ct);
-    var bytes=new byte[65536];
-    while(true){
-     using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(30000);
-     int size=0;WebSocketReceiveResult part;
-     do{
-      part=await ws.ReceiveAsync(new ArraySegment<byte>(bytes,size,bytes.Length-size),timeout.Token);
-      if(part.MessageType==WebSocketMessageType.Close)throw new IOException();
-      size+=part.Count;
-     }while(!part.EndOfMessage&&size<bytes.Length);
-     var json=JsonSerializer.Deserialize<JsonElement>(bytes.AsSpan(0,size));
-     var payload=json.GetProperty("payload");
-     switch(Str(json.GetProperty("metadata"),"message_type")){
-      case "session_welcome":
-       var id=Str(payload.GetProperty("session"),"id");
-       await Task.WhenAll(new[]{"stream.online","stream.offline"}.Select(type=>ApiCall("eventsub/subscriptions",new{type,version="1",condition=new{broadcaster_user_id=broadcast},transport=new{method="websocket",session_id=id}},ct:ct)));
-       await CheckLive(ct);events="EventSub connected";break;
-      case "notification":
-       live=Str(payload.GetProperty("subscription"),"type")=="stream.online"?Str(payload.GetProperty("event"),"id"):"";break;
-      case "session_reconnect":case "revocation":throw new IOException();
-     }
-    }
-   }catch{
-    if(ct.IsCancellationRequested)return;
-    events="EventSub retrying · Helix fallback";
-    try{await Task.Delay(30000,ct);}catch{return;}
-   }
-  }
  }
  static string logPath=>Path.Combine(home,"intros.json");
  static History history=new();

@@ -87,7 +87,7 @@ partial class Program{
   }catch(Exception e){activity="Audio · "+e.Message;End(v);}
  }
  static void Settings(Options o){
-  if(o.limit is <1 or >100||o.gap is <0 or >30000||o.parallel is <1 or >10||o.spacing is <0 or >60||o.mode is not ("Interrupt" or "Queue" or "Ignore" or "Overlap"))throw new Exception("Check playback settings");
+  if(o.listCooldown is <5 or >300||o.listCap is <1 or >5||o.limit is <1 or >100||o.gap is <0 or >30000||o.parallel is <1 or >10||o.spacing is <0 or >60||o.mode is not ("Interrupt" or "Queue" or "Ignore" or "Overlap"))throw new Exception("Check playback settings");
   using var key=Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run");
   if(o.startup)key.SetValue("Ripple","\""+Environment.ProcessPath+"\" --startup");
   else key.DeleteValue("Ripple",false);

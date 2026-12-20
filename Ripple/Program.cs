@@ -23,7 +23,8 @@ partial class Program {
   if(!first){Open();return;}
   try{
    Directory.CreateDirectory(home);
-   if(File.Exists(config)&&!File.Exists(config+".pre04"))File.Copy(config,config+".pre04");
+   if(File.Exists(config)&&!File.Exists(config+".pre05"))File.Copy(config,config+".pre05");
+   foreach(var path in new[]{auth,ownerFile})if(File.Exists(path)&&!File.Exists(path+".pre05"))File.Copy(path,path+".pre05");
    if(File.Exists(config))db=JsonSerializer.Deserialize<Rules>(File.ReadAllText(config))!;
    else{
     db.folder=Path.Combine(home,"Sounds");Directory.CreateDirectory(db.folder);
@@ -39,7 +40,7 @@ partial class Program {
    menu.Items.Add("Open dashboard",null,(_,_)=>Open());
    menu.Items.Add("Stop sound",null,(_,_)=>StopAll());
    menu.Items.Add("Exit Ripple",null,(_,_)=>Application.Exit());
-   using var icon=new NotifyIcon{Icon=System.Drawing.SystemIcons.Application,Visible=true,Text="Ripple • Twitch bot",ContextMenuStrip=menu};
+   using var icon=new NotifyIcon{Icon=new System.Drawing.Icon(typeof(Program).Assembly.GetManifestResourceStream("Ripple.Ripple.ico")!),Visible=true,Text="Ripple • Twitch bot",ContextMenuStrip=menu};
    icon.DoubleClick+=(_,_)=>Open();
    var html=new StreamReader(typeof(Program).Assembly.GetManifestResourceStream("Ripple.index.html")!).ReadToEnd();
    _=Task.Run(async()=>{while(server.IsListening){var c=await server.GetContextAsync();_=Handle(c,html);}});
@@ -70,6 +71,8 @@ partial class Program {
  static async Task<string> Remote(string path,JsonElement d){
   object value;
   switch(path){
+   case "/rewards":value=await RewardList();break;
+   case "/obsTest":using(var ws=await ConnectObs(session.Token)){await ObsRequest(ws,"GetInputSettings",new{inputName=db.obsSource},session.Token);}value=true;break;
    case "/info":await Info();value=true;break;
    case "/categories":value=await Search(Str(d,"q"));break;
    case "/change":value=await Change(Str(d,"title").Trim(),Str(d,"game").Trim());break;
@@ -83,6 +86,22 @@ partial class Program {
   bool FolderAllowed(string f)=>folders.Contains(f)||db.items.Any(x=>x.random&&x.file==f);
   bool Known(string f)=>scanned.Contains(f)||db.items.Any(x=>x.file==f);
   switch(path){
+   case "/lanStart":StartLan(Get("address"),d.GetProperty("tls").GetBoolean());break;
+   case "/lanStop":StopLan();break;
+   case "/rewardSave":
+    var reward=d.Deserialize<Reward>()!;
+    if(reward.id==""||reward.title==""||reward.volume is <0 or >100||reward.file==""||!(reward.random?Directory.Exists(reward.file):File.Exists(reward.file))||!reward.random&&!(reward.video?VideoFile(reward.file):Path.GetExtension(reward.file).ToLowerInvariant() is ".wav" or ".mp3"))throw new Exception("Select a valid reward and file or folder.");
+    db.rewards.RemoveAll(x=>x.id==reward.id);db.rewards.Add(reward);Persist();RestartRewards();break;
+   case "/rewardDrop":db.rewards.RemoveAll(x=>x.id==Get("id"));Persist();RestartRewards();break;
+   case "/rewardTest":PlayReward(d.Deserialize<Reward>()!);break;
+   case "/obsSave":
+    int port=d.GetProperty("port").GetInt32();if(port is <1 or >65535)throw new Exception("Invalid OBS port.");
+    StopVideo();db.obsPort=port;db.obsSource=Get("source").Trim();
+    if(Get("password")!="")File.WriteAllBytes(obsSecret,ProtectedData.Protect(Encoding.UTF8.GetBytes(Get("password")),null,DataProtectionScope.CurrentUser));Persist();break;
+   case "/videoBrowse":
+    using(var video=new OpenFileDialog{Filter="Video|*.mp4;*.mkv;*.webm;*.mov;*.avi",InitialDirectory=db.folder}){
+     using var parent=new Form{TopMost=true,Opacity=0,ShowInTaskbar=false};parent.Show();return video.ShowDialog(parent)==DialogResult.OK?video.FileName:"";
+    }
    case "/guide":return Renderer.Guide;
    case "/preview":
     var sample=Renderer.Render(Get("reply"),Get("user"),Get("args"),db.channel);
@@ -92,14 +111,14 @@ partial class Program {
     var batch=d.GetProperty("rules").Deserialize<Rule[]>()!;
     if(batch.Any(x=>!scanned.Contains(x.file)||!File.Exists(x.file)))throw new Exception("A file is unavailable. Rescan the folder.");
     db.Batch(batch,Persist);break;
-   case "/state":return new{db,status,activity,code,ownerCode,ownerState,broadcastName,category,live,events,warning,queued=waiting.Count,active=playing.Count,saved=File.Exists(auth)};
+   case "/state":return new{db,status,activity,code,ownerCode,ownerState=EffectiveOwnerState,rewardStatus,obsStatus,lanUrl,lanKey,lanStatus,broadcastName,category,live,events,warning,queued=waiting.Count,active=playing.Count,saved=File.Exists(auth)};
    case "/link":if(db.client==""||accessChat=="")throw new Exception("Connect chat first");Link(true);break;
-   case "/unlink":Unlink();break;
+   case "/unlink":if(chatOwner!="")throw new Exception("Broadcaster access comes from the chat login. Disconnect chat to remove it.");Unlink();break;
    case "/resume":if(File.Exists(auth))Start(false);break;
    case "/settings":Settings(d.Deserialize<Options>()!);break;
    case "/devices":return Devices();
-   case "/skip":if(playing.Count>0)End(playing[0]);break;
-   case "/clear":waiting.Clear();break;
+   case "/skip":if(playing.Count>0)End(playing[0]);else if(videoPlaying)SkipVideo();break;
+   case "/clear":waiting.Clear();videos.Clear();break;
    case "/tone":
     var wav=Path.Combine(home,"tone.wav");
     if(!File.Exists(wav))using(var f=File.Create(wav))typeof(Program).Assembly.GetManifestResourceStream("Ripple.Chime.wav")!.CopyTo(f);
@@ -139,19 +158,21 @@ partial class Program {
     scanned=Directory.EnumerateFiles(db.folder).Where(f=>Path.GetExtension(f).ToLowerInvariant() is ".mp3" or ".wav").ToHashSet();
     return scanned.Order().ToArray();
    case "/test":if(Known(Get("file")))Play(Get("file"),d.GetProperty("volume").GetInt32());break;
-   case "/stop":StopAll();activity="Stopped";break;
-   case "/mute":db.mute=!db.mute;if(db.mute){StopAll();}Persist();break;
+   case "/stop":StopAll();StopVideo();activity="Stopped";break;
+   case "/mute":db.mute=!db.mute;if(db.mute){StopAll();StopVideo();}Persist();break;
    case "/save":
     var r=d.GetProperty("rule").Deserialize<Rule>()!;
     if(r.random?!FolderAllowed(r.file):r.file!=""&&!Known(r.file))throw new Exception("Scan folder again.");
     db.Save(Get("old"),r);Persist();break;
    case "/remove":db.items.RemoveAll(x=>x.cmd==Get("cmd"));Persist();break;
    case "/simulate":
+    var words=Get("msg").Trim().Split(' ',2);var command=words[0].ToLowerInvariant();
+    if(command is "!sounds" or "!sfx" or "!commands")return string.Join("\n",CommandLists.Build(db.items,command,words.Length>1?words[1]:"",0,db.settings.listCap));
     if(Get("msg").Trim().Split(' ')[0].ToLowerInvariant() is "!title" or "!game")return "Stream controls are available in Twitch chat. Local tests cannot change Twitch.";
     return db.Run(Get("msg"),"tester",0,Trigger,out _);
    case "/connect":
     if(!System.Text.RegularExpressions.Regex.IsMatch(Get("channel"),"^[a-z0-9_]{1,25}$")||!System.Text.RegularExpressions.Regex.IsMatch(Get("client"),"^[a-zA-Z0-9]{10,64}$"))throw new Exception("Check channel login and public Client ID.");
-    Disconnect();db.channel=Get("channel");db.client=Get("client");Persist();Start(true);break;
+    if(db.channel!=Get("channel")||db.client!=Get("client"))Disconnect();db.channel=Get("channel");db.client=Get("client");Persist();Start(true);break;
    case "/disconnect":Disconnect();break;
   }return true;
  }

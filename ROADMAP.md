@@ -15,6 +15,9 @@ The release includes startup settings, WASAPI routing, playback policies, viewer
 - Executable size grew from 75,509,498 to 75,773,361 bytes, under the 100 MB target.
 - Pending Windows and Twitch checks include startup, device routing, sound timing, consent, live stream transitions and CPU/RAM comparison. Keep v0.3 for rollback.
 
+### Windows testing reported by user
+- SFX, queue, skip, stream title and game changes all worked. Settings well received. Idle after restart 63.7–64 MB; after playback 69–71 MB idle, 71–73 MB during queued playback; 0.1–0.3% CPU during playback. Live viewer intro transitions and long-term stability still require verification.
+
 ### Scope delivered
 - General settings. Offer Windows startup, silent launch, dashboard on launch and automatic Twitch connection. Preserve tray access and existing launch behavior by default.
 - Stream title and game/category controls. Show current values together in the browser dashboard with an editable title, searchable Twitch category picker and one Save button. Allow either field to change independently.
@@ -27,10 +30,18 @@ The release includes startup settings, WASAPI routing, playback policies, viewer
 - Keep working IRC chat initially. Use Helix for identifying the current stream and EventSub for online/offline events. Evaluate chat migration separately.
 - Update the offline guide and test upgrades with existing settings and Twitch authentication.
 
+## v0.5 Windows preview • implemented, live verification pending
+- Twitch chat moved to EventSub WebSocket channel.chat.message and Helix Send Chat Message. One new authorization can supply same-account chat, broadcaster editing and redemption read scopes. Separate broadcaster and bot logins remain supported. A public Client ID is still required; a shared distribution ID has not been registered.
+- Built-in !sounds / !sfx and !commands list enabled assignments and aliases based on viewer permissions, with search, pagination, message splitting and adjustable cooldown/message cap.
+- Channel Point listeners map existing custom rewards to sound or OBS video actions, including random folders, volume and preview. Sounds use the existing queue; videos use a separate single-source queue. Existing rewards are fulfilled/refunded manually in Twitch.
+- Optional playback-only mobile/LAN dashboard on a separate private address/port, disabled by default and protected with a temporary random key. HTTPS requires a Windows HTTP.sys certificate binding; HTTP is an explicit trusted-LAN-only option. Admin settings and credentials remain localhost-only.
+- Custom purple waveform icon embedded in the EXE and tray. Removed unused WPF framework while keeping native Windows Forms. No Chromium, new package dependency, cloud service or telemetry.
+- Automated legacy rule, queue, intro, simulated Helix and new list tests passed; Windows x64 cross-build succeeded. JavaScript syntax passed. Browser fixture unavailable in this environment. Live Twitch authorization/chat, rewards, OBS, LAN, actual Windows audio, icon appearance and RAM/CPU need user testing. Keep v0.4 for rollback.
+- Executable size reduced to approximately 52 MB from 75.8 MB (about 31% smaller). Actual RAM and CPU comparison awaits Windows testing.
+
 ## Later ideas • tentative order
-1. Twitch Channel Point video redemptions with an OBS browser source, local clips, random folders, playback controls and queue.
-2. Authenticated phone and modern iPad remote for approved actions. Keep admin controls local. Exclude the original iPad Mini.
-3. Original 15-key Stream Deck integration using the same actions. Explore dynamic button states.
+1. Original 15-key Stream Deck integration using the same redemption and playback actions. Explore dynamic button states.
+
 
 ## Decisions and constraints
 - Keep Ripple lightweight and local. No bundled Chromium, telemetry or mandatory Docker. Keep optional integrations idle until enabled.

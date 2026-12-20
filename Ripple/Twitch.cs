@@ -1,20 +1,21 @@
 using System.IO;
 using System.Net.Http;
-using System.Net.Security;
-using System.Net.Sockets;
+using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 partial class Program{
  static CancellationTokenSource session=new();
  static HttpClient http=new(){BaseAddress=new Uri("https://id.twitch.tv/oauth2/"),Timeout=TimeSpan.FromSeconds(20)};
- sealed class Scope(Action end):IDisposable{public void Dispose()=>end();}
- static IDisposable CancelOnDispose(CancellationTokenSource source,CancellationToken parent)=>new Scope(()=>{source.Cancel();if(!parent.IsCancellationRequested&&accessChat!=""){events="Reconnecting";accessChat="";live="";}});
- static void Disconnect(){session.Cancel();File.Delete(ownerFile);manager.Cancel();owner="";ownerState="Not linked";ownerCode="";accessChat=broadcast=live=broadcastName=category="";events="Waiting for Twitch";code="";status="Offline";File.Delete(auth);}
- static void Start(bool fresh){session.Cancel();session=new();if(File.Exists(ownerFile))Link(false);_=Connect(fresh,session.Token);}
+ static string chatUser="",chatLogin="",chatOwner="";
+ static string owner=>chatOwner!=""?chatOwner:separateOwner;
+ static string separateOwner="";
+ static string EffectiveOwnerState=>chatOwner!=""?"Linked through chat as "+chatLogin:ownerState;
+ static void Disconnect(){session.Cancel();manager.Cancel();File.Delete(ownerFile);File.Delete(auth);separateOwner=chatOwner=accessChat=broadcast=live=broadcastName=category=chatUser=chatLogin="";ownerState="Not linked";ownerCode=code="";events="Waiting for Twitch";status="Offline";RestartRewards();}
+ static void Start(bool fresh){session.Cancel();session=new();chatOwner=accessChat=chatUser=chatLogin="";if(File.Exists(ownerFile))Link(false);RestartRewards();_=Connect(fresh,session.Token);}
  static async Task Connect(bool fresh,CancellationToken ct,bool admin=false){
-  string auth=admin?ownerFile:Program.auth;
-  string scopes=admin?"channel:manage:broadcast":"chat:read chat:edit";
+  string file=admin?ownerFile:auth;
+  string scopes=admin?"channel:manage:broadcast channel:read:redemptions":"user:read:chat user:write:chat channel:manage:broadcast channel:read:redemptions";
   async Task<JsonElement> Post(string path,Dictionary<string,string> form){
    form["client_id"]=db.client;
    using var result=await http.PostAsync(path,new FormUrlEncodedContent(form),ct);
@@ -22,120 +23,176 @@ partial class Program{
    ct.ThrowIfCancellationRequested();return data;
   }
   void Store(JsonElement token){
-   if(!token.TryGetProperty("access_token",out _))throw new Exception();
-   File.WriteAllBytes(auth+".tmp",ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(token),null,DataProtectionScope.CurrentUser));File.Move(auth+".tmp",auth,true);
+   if(!token.TryGetProperty("access_token",out _))throw new Exception("Authorization failed; request a new code.");
+   File.WriteAllBytes(file+".tmp",ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(token),null,DataProtectionScope.CurrentUser));File.Move(file+".tmp",file,true);
   }
+  void Set(string s){if(admin)ownerState=s;else status=s;}
+  void Code(string s){if(admin)ownerCode=s;else code=s;}
   try{
-   if(!admin)status="Connecting";
+   Set("Connecting");
    if(fresh){
     var dev=await Post("device",new(){{"scopes",scopes}});
-    if(admin){ownerCode=Str(dev,"user_code");ownerState="Awaiting approval";}else{code=Str(dev,"user_code");status="Awaiting approval";}
+    Code(Str(dev,"user_code"));Set("Awaiting approval");
     var end=DateTime.UtcNow.AddSeconds(dev.GetProperty("expires_in").GetInt32());
+    int interval=Math.Max(5,dev.GetProperty("interval").GetInt32());
     while(true){
-     await Task.Delay(1000*Math.Max(5,dev.GetProperty("interval").GetInt32()),ct);
-     if(DateTime.UtcNow>end)throw new Exception();
-     var token=await Post("token",new(){{"device_code",dev.GetProperty("device_code").GetString()!},{"scopes",scopes},{"grant_type","urn:ietf:params:oauth:grant-type:device_code"}});
-     if(token.TryGetProperty("message",out var m)&&m.GetString()=="authorization_pending")continue;
-     Store(token);if(admin)ownerCode="";else code="";break;
+     await Task.Delay(TimeSpan.FromSeconds(interval),ct);
+     if(DateTime.UtcNow>end)throw new Exception("Code expired");
+     var token=await Post("token",new(){{"device_code",Str(dev,"device_code")},{"scopes",scopes},{"grant_type","urn:ietf:params:oauth:grant-type:device_code"}});
+     if(token.TryGetProperty("message",out var m)){
+      if(m.GetString()=="authorization_pending")continue;
+      if(m.GetString()=="slow_down"){interval+=5;continue;}
+     }
+     Store(token);Code("");break;
     }
    }
    while(!ct.IsCancellationRequested){
     try{
-     if(!admin)status="Connecting";
-     var token=JsonSerializer.Deserialize<JsonElement>(ProtectedData.Unprotect(File.ReadAllBytes(auth),null,DataProtectionScope.CurrentUser));
-     string access=token.GetProperty("access_token").GetString()!;
+     var token=JsonSerializer.Deserialize<JsonElement>(ProtectedData.Unprotect(File.ReadAllBytes(file),null,DataProtectionScope.CurrentUser));
+     string access=Str(token,"access_token");
      async Task<JsonElement> Validate(){
       using var req=new HttpRequestMessage(HttpMethod.Get,"validate");
       req.Headers.Authorization=new("OAuth",access);
       using var res=await http.SendAsync(req,ct);
       if((int)res.StatusCode==401)return default;
-      res.EnsureSuccessStatusCode();
-      return JsonSerializer.Deserialize<JsonElement>(await res.Content.ReadAsStringAsync(ct));
+      res.EnsureSuccessStatusCode();return JsonSerializer.Deserialize<JsonElement>(await res.Content.ReadAsStringAsync(ct));
      }
      var v=await Validate();
      if(v.ValueKind==JsonValueKind.Undefined||v.GetProperty("expires_in").GetInt32()<120){
-      Store(await Post("token",new(){{"grant_type","refresh_token"},{"refresh_token",token.GetProperty("refresh_token").GetString()!}}));continue;
+      Store(await Post("token",new(){{"grant_type","refresh_token"},{"refresh_token",Str(token,"refresh_token")}}));continue;
      }
-     var nick=v.GetProperty("login").GetString()!;
+     var nick=Str(v,"login");var uid=Str(v,"user_id");
+     if(Str(v,"client_id")!=db.client)throw new Exception("Client ID changed. Reauthorize.");
+     var granted=v.GetProperty("scopes").EnumerateArray().Select(x=>x.GetString()).ToHashSet();
+     if((admin?new[]{"channel:manage:broadcast","channel:read:redemptions"}:new[]{"user:read:chat","user:write:chat"}).Any(s=>!granted.Contains(s))){
+      Set("New permissions required · get sign-in code");return;
+     }
      ct.ThrowIfCancellationRequested();
+     int lifetime=Math.Min(3000,v.GetProperty("expires_in").GetInt32()-100);
      if(admin){
-      if(nick!=db.channel){ownerState="Wrong account. Sign in as "+db.channel;File.Delete(auth);return;}
-      owner=access;ownerState="Linked as "+nick;
-      await Task.Delay(TimeSpan.FromSeconds(Math.Min(3000,v.GetProperty("expires_in").GetInt32()-100)),ct);
-      continue;
+      if(nick!=db.channel){Set("Wrong account. Sign in as "+db.channel);return;}
+      separateOwner=access;Set("Linked as "+nick);RestartRewards();
+      await Task.Delay(TimeSpan.FromSeconds(lifetime),ct);continue;
      }
      using var connection=CancellationTokenSource.CreateLinkedTokenSource(ct);
-     using var cleanup=CancelOnDispose(connection,ct);
-     var life=connection.Token;
-     _=Watch(access,life);
-     const string host="irc.chat.twitch.tv";
-     using var tcp=new TcpClient();await tcp.ConnectAsync(host,6697,ct);
-     using var ssl=new SslStream(tcp.GetStream());await ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions{TargetHost=host},ct);
-     using var reader=new StreamReader(ssl);
-     using var writer=new StreamWriter(ssl,new UTF8Encoding(false)){AutoFlush=true,NewLine="\r\n"};
-     await writer.WriteLineAsync($"PASS oauth:{access}\r\nNICK {nick}\r\nCAP REQ :twitch.tv/tags twitch.tv/commands twitch.tv/membership\r\nJOIN #{db.channel}");
-     var sendLock=new SemaphoreSlim(1);
-     long next=0;
-     var recent=new Queue<(string text,long until)>();
-     async Task Send(string text,bool pong=false){
-      if(string.IsNullOrWhiteSpace(text)||text.Any(char.IsControl))return;
-      await sendLock.WaitAsync(life);
-      try{
-       if(!pong){
-        if(Encoding.UTF8.GetByteCount(text)>450)text=string.Concat(text.EnumerateRunes().Take(105).Select(x=>x.ToString()))+"…";
-        await Task.Delay((int)Math.Max(0,next-Environment.TickCount64),life);
-        next=Environment.TickCount64+1600;
-        recent.Enqueue((text,Environment.TickCount64+15000));while(recent.Count>20)recent.Dequeue();
-       }
-       await writer.WriteLineAsync(pong?text:$"PRIVMSG #{db.channel} :{text}");
-      }finally{sendLock.Release();}
-     }
-     async Task Respond(Task<string> pending){
-      try{
-       string result;
-       try{result=await pending;}catch(Exception e){
-        if(life.IsCancellationRequested)return;
-        activity=e.Message;
-        result=e.Message.StartsWith("Use an exact category")||e.Message.StartsWith("No matching Twitch")||e.Message.StartsWith("Use a title")?e.Message:"Ripple could not complete the request. Check the dashboard.";
-       }
-       if(!life.IsCancellationRequested)await Send(result);
-      }catch{}
-     }
-     var check=DateTime.UtcNow.AddMinutes(50);
-     var expiry=DateTime.UtcNow.AddSeconds(v.GetProperty("expires_in").GetInt32()-90);
-     while(!ct.IsCancellationRequested){
-      using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromMinutes(7));
-      var line=await reader.ReadLineAsync(timeout.Token);if(line==null||line.StartsWith(":tmi.twitch.tv RECONNECT"))break;
-      if(line.StartsWith("PING "))await Send("PONG "+line[5..],true);
-      if(DateTime.UtcNow>=expiry)break;
-      if(DateTime.UtcNow>=check){if((await Validate()).ValueKind==JsonValueKind.Undefined)break;check=DateTime.UtcNow.AddMinutes(50);}
-      if(line.StartsWith($":{nick}!")&&line.Contains(" JOIN #")||line.Contains(" ROOMSTATE #")&&!line.Contains(" PRIVMSG "))status="Connected as "+nick;
-      if(line.StartsWith(":tmi.twitch.tv NOTICE ")&&line.Contains("Login authentication failed"))throw new Exception();
-      var parts=line.Split(' ',5);if(parts.Length!=5||parts[2]!="PRIVMSG"||parts[3]!="#"+db.channel||!parts[4].StartsWith(":"))continue;
-      var user=parts[1].Split('!')[0].TrimStart(':');
-      var tags=parts[0].TrimStart('@').Split(';');
-      int rank=user==db.channel?3:tags.Contains("mod=1")?2:tags.Contains("subscriber=1")?1:0;
-      try{
-       var msg=parts[4][1..].Trim();
-       if(user==nick&&recent.Any(e=>e.text==msg&&e.until>Environment.TickCount64))continue;
-       bool command=msg.StartsWith('!');
-       var intro=db.intros.Find(i=>i.enabled&&i.login==user);
-       if(intro!=null&&user!=nick&&(!command||!db.settings.skipCommands)&&broadcast!=""&&
-        (events!="EventSub connected"||live!=""&&(history.stream!=live||!history.seen.Contains(user))))_=Respond(Welcome(intro,life));
-       if(!command)continue;
-       var split=msg.Split(' ',2);
-       var verb=split[0].ToLowerInvariant();
-       if(verb is "!title" or "!game"){
-        _=Respond(ChatControl(verb,split.Length>1?split[1].Trim():"",rank));continue;
-       }
-       var note=db.Run(parts[4][1..],user,rank,Trigger,out var reply);
-       if(note!="No active command")activity=user+" · "+note;
-       if(reply!=""&&Environment.TickCount64>=next)_=Respond(Task.FromResult(reply));
-      }catch(FileNotFoundException){activity="Missing sound";}catch(Exception)when(!ct.IsCancellationRequested){activity="Check playback or chat connection";}
-     }
-    }catch(Exception e)when(e is IOException or SocketException or HttpRequestException or OperationCanceledException){}
-    ct.ThrowIfCancellationRequested();status="Reconnecting";await Task.Delay(10000,ct);
+     connection.CancelAfter(TimeSpan.FromSeconds(lifetime));
+     accessChat=access;chatUser=uid;chatLogin=nick;
+     chatOwner=nick==db.channel&&granted.Contains("channel:manage:broadcast")&&granted.Contains("channel:read:redemptions")?access:"";
+     broadcast=Str((await ApiCall("users?login="+db.channel,ct:connection.Token))[0],"id");
+     await Info();await CheckLive(connection.Token);RestartRewards();
+     await ChatSocket(connection.Token);
+    }catch(Exception e)when(e is IOException or WebSocketException or HttpRequestException or OperationCanceledException){
+     if(ct.IsCancellationRequested)return;
+     activity="Twitch connection interrupted; reconnecting";
+    }
+    if(!admin){accessChat=chatOwner=live="";events="Reconnecting";status="Reconnecting";RestartRewards();}
+    await Task.Delay(2000,ct);
    }
-  }catch{if(!ct.IsCancellationRequested){if(admin){owner="";ownerCode="";ownerState="Link failed · retry";return;}code="";status="Connection failed · check Client ID and retry";}}
+  }catch(Exception e){if(!ct.IsCancellationRequested){if(admin)separateOwner="";else accessChat=chatOwner="";Code("");Set("Connection failed · "+e.Message);RestartRewards();}}
+ }
+ static readonly Queue<string> eventIds=new();
+ static readonly HashSet<string> eventSet=new();
+ static bool Seen(string id){
+  if(!eventSet.Add(id))return true;
+  eventIds.Enqueue(id);if(eventIds.Count>512)eventSet.Remove(eventIds.Dequeue());return false;
+ }
+ static readonly SemaphoreSlim sendLock=new(1);
+ static int pendingSends;
+ static long nextSend,nextList;
+ static HashSet<string> pendingIntros=new();
+ static async Task IntroRespond(Intro i,CancellationToken ct){try{await Respond(Welcome(i,ct),ct);}finally{pendingIntros.Remove(i.login);}}
+ static readonly Queue<(string text,long until)> recent=new();
+ static async Task SendChat(string[] messages,CancellationToken ct){
+  if(messages.Length==0||pendingSends>=4)return;
+  pendingSends++;
+  try{
+   await sendLock.WaitAsync(ct);
+   try{
+    foreach(var text in messages){
+     if(string.IsNullOrWhiteSpace(text)||text.Any(char.IsControl)||Encoding.UTF8.GetByteCount(text)>450)continue;
+     await Task.Delay((int)Math.Max(0,nextSend-Environment.TickCount64),ct);
+     nextSend=Environment.TickCount64+1600;
+     recent.Enqueue((text,Environment.TickCount64+30000));while(recent.Count>20)recent.Dequeue();
+     var data=await ApiCall("chat/messages",new{broadcaster_id=broadcast,sender_id=chatUser,message=text},ct:ct);
+     if(!data[0].GetProperty("is_sent").GetBoolean())activity="Twitch declined chat message";
+    }
+   }finally{sendLock.Release();}
+  }catch(Exception){if(!ct.IsCancellationRequested)activity="Chat reply failed · check Twitch permissions";}
+  finally{pendingSends--;}
+ }
+ static async Task Respond(Task<string> pending,CancellationToken ct){
+  try{var result=await pending;if(result!="")await SendChat([result],ct);}
+  catch(Exception e){if(!ct.IsCancellationRequested){activity=e.Message;await SendChat(["Ripple could not complete the request. Check the dashboard."],ct);}}
+ }
+ static async Task ChatSocket(CancellationToken ct){
+  await EventSocket(accessChat, new[]{("channel.chat.message",new Dictionary<string,string>{{"broadcaster_user_id",broadcast},{"user_id",chatUser}}),("stream.online",new Dictionary<string,string>{{"broadcaster_user_id",broadcast}}),("stream.offline",new Dictionary<string,string>{{"broadcaster_user_id",broadcast}})}, async (type,e)=>{
+   if(type=="stream.online"){live=Str(e,"id");return;}
+   if(type=="stream.offline"){live="";return;}
+   if(type!="channel.chat.message")return;
+   string user=Str(e,"chatter_user_login"),msg=Str(e.GetProperty("message"),"text").Trim();
+   if(user==chatLogin&&recent.Any(x=>x.text==msg&&x.until>Environment.TickCount64))return;
+   if(e.TryGetProperty("source_broadcaster_user_id",out var source)&&source.ValueKind==JsonValueKind.String&&source.GetString()!=broadcast)return;
+   var badges=e.GetProperty("badges").EnumerateArray().Select(x=>Str(x,"set_id")).ToHashSet();
+   int rank=user==db.channel?3:badges.Contains("moderator")?2:badges.Contains("subscriber")||badges.Contains("founder")?1:0;
+   bool command=msg.StartsWith('!');
+   var intro=db.intros.Find(i=>i.enabled&&i.login==user);
+   if(intro!=null&&user!=chatLogin&&(!command||!db.settings.skipCommands)&&live!=""&&(history.stream!=live||!history.seen.Contains(user))&&pendingIntros.Count<64&&pendingIntros.Add(user))_=IntroRespond(intro,ct);
+   if(!command)return;
+   var split=msg.Split(' ',2);string verb=split[0].ToLowerInvariant(),args=split.Length>1?split[1].Trim():"";
+   if(verb is "!title" or "!game"){_=Respond(ChatControl(verb,args,rank),ct);return;}
+   if(verb is "!sounds" or "!sfx" or "!commands"){
+    if(Environment.TickCount64>=nextList){nextList=Environment.TickCount64+db.settings.listCooldown*1000L;_=SendChat(CommandLists.Build(db.items,verb,args,rank,db.settings.listCap),ct);}
+    return;
+   }
+   var note=db.Run(msg,user,rank,Trigger,out var reply);
+   if(note!="No active command")activity=user+" · "+note;
+   if(reply!="")_=SendChat([reply],ct);
+   await Task.CompletedTask;
+  },()=>{status="Connected as "+chatLogin;events="EventSub connected";},ct);
+ }
+ static async Task EventSocket(string token,(string type,Dictionary<string,string> condition)[] subscriptions,Func<string,JsonElement,Task> onEvent,Action ready,CancellationToken ct){
+  var uri=new Uri("wss://eventsub.wss.twitch.tv/ws");ClientWebSocket previous=null;
+  try{
+   while(!ct.IsCancellationRequested){
+    var ws=new ClientWebSocket();
+    try{
+    await ws.ConnectAsync(uri,ct);
+    int seconds=15;
+    while(true){
+     var json=await ReadSocket(ws,seconds+10,ct);
+     var payload=json.GetProperty("payload");
+     var meta=json.GetProperty("metadata");
+     switch(Str(meta,"message_type")){
+      case "session_welcome":
+       var s=payload.GetProperty("session");seconds=s.TryGetProperty("keepalive_timeout_seconds",out var ka)&&ka.ValueKind==JsonValueKind.Number?ka.GetInt32():30;
+       if(previous==null){
+        foreach(var sub in subscriptions)await ApiCall("eventsub/subscriptions",new{type=sub.type,version="1",condition=sub.condition,transport=new{method="websocket",session_id=Str(s,"id")}},token,ct);
+       }else{previous.Dispose();previous=null;}
+       ready();break;
+      case "notification":
+       if(!Seen(Str(meta,"message_id")))try{await onEvent(Str(payload.GetProperty("subscription"),"type"),payload.GetProperty("event"));}catch(Exception e){activity="Event · "+e.Message;}
+       break;
+      case "session_reconnect":
+       uri=new Uri(Str(payload.GetProperty("session"),"reconnect_url"));
+       if(uri.Scheme!="wss"||uri.Host!="eventsub.wss.twitch.tv")throw new IOException("Invalid Twitch reconnect address");
+       // Reopen immediately; Twitch retains subscriptions during the handoff.
+       previous=ws;goto Reconnect;
+      case "revocation":throw new IOException("Twitch revoked a subscription");
+     }
+    }
+    Reconnect:;
+    }finally{if(!ReferenceEquals(previous,ws))ws.Dispose();}
+   }
+  }finally{previous?.Dispose();}
+ }
+ static async Task<JsonElement> ReadSocket(ClientWebSocket ws,int seconds,CancellationToken ct){
+  using var timeout=CancellationTokenSource.CreateLinkedTokenSource(ct);timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+  using var data=new MemoryStream();var buf=new byte[8192];
+  while(true){
+   var part=await ws.ReceiveAsync(new ArraySegment<byte>(buf),timeout.Token);
+   if(part.MessageType!=WebSocketMessageType.Text)throw new IOException("Socket closed");
+   data.Write(buf,0,part.Count);if(data.Length>262144)throw new IOException("Oversized message");
+   if(part.EndOfMessage)return JsonSerializer.Deserialize<JsonElement>(data.ToArray());
+  }
  }
 }

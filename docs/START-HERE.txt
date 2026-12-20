@@ -1,70 +1,65 @@
-RIPPLE 0.4  |  Windows x64 preview  |  December 20, 2026
+RIPPLE 0.5 | Windows x64 preview | December 20, 2026
 
 UPGRADE
-1. Right-click the Ripple tray icon and choose Exit Ripple. Keep v0.3.
-   Disconnect removes both saved logins. Exit keeps them.
-2. Extract the new ZIP into a different folder. Run Ripple.exe as your usual
-   Windows user. No installer or admin rights needed. This build is unsigned.
-3. Open http://127.0.0.1:8750/ or refresh your existing tab. Double-click
-   the tray icon to reopen it. Only run one version at a time.
-4. Existing assignments and chat credentials use the same data directory.
-   Review your commands. !title and !game now take priority in Twitch chat.
-   Turn off duplicate bot commands if necessary.
+1. Exit v0.4 via its tray menu. Keep your working v0.4 folder.
+2. Extract the ZIP to a new folder, run Ripple.exe normally, and refresh the
+   dashboard at http://127.0.0.1:8750/. Double-click the new purple tray icon
+   to reopen it. This is an unsigned self-contained Windows x64 application.
+3. Settings, sounds, intros and commands stay in %LOCALAPPDATA%\RippleBot.
+   Ripple backs up settings.json, login.dat and owner.dat to .pre05 on first
+   launch. Sound files aren't copied or changed.
+4. Twitch setup: use your existing public Client ID and channel. Get a new
+   sign-in code once (old IRC scopes are no longer sufficient). If signing
+   in as the broadcaster, the same grant supports chat, stream edits and
+   channel point read access. If using a separate bot login, link the
+   broadcaster in Stream controls and approve the new broadcaster scopes.
+   No password or client secret should be entered into Ripple.
 
-QUICK CHECK
-- Settings > Audio routing. Select a Windows playback output for each route.
-  Test at a safe volume, check the intended Voicemeeter strip and save.
-  Intro output defaults to the SFX route. Fallback is off by default.
-  Use Refresh devices after plugging devices in. No automatic device switching
-  during playback. Explicit tests use the selected device and respect mute.
-- Interrupt remains the default. To test Queue, choose it, set a gap and save.
-  Trigger two longer sounds. Skip advances, Clear queue drops waiting sounds.
-  Mute and Stop cancel everything. A mode change stops active sounds.
-  Ignored or dropped chat requests may still consume a command cooldown.
-- Viewer intros > Add viewer. Supply their login, an optional greeting and/or
-  sound. Use {user} and one alternative per line. Test locally before saving.
-  Live intros skip the connected chat account and, by default, !commands.
-  The first qualifying message Ripple observes per viewer per live stream
-  triggers an intro. Messages sent while disconnected cannot be recovered.
-  A muted, dropped or failed introduction may still count for that stream.
-- Stream controls > Link broadcaster. Sign in as the channel owner to grant
-  channel:manage:broadcast. Chat can remain on a separate bot account.
-  If already connected, avoid requesting another chat code. Relinking chat
-  clears broadcaster authorization locally. Use Forget broadcaster to remove
-  only the local editor login. To revoke grants use Twitch Connections.
-- !title and !game alone show current information. Edits such as !title Test
-  and !game Just Chatting actually change the Twitch channel, even offline.
-  Broadcaster only by default. Optional mod access is in Settings.
-  Choose exact category suggestions. Refresh after changes outside Ripple.
-- Startup uses a per-user Windows Run entry. Avoid duplicate shell:startup
-  shortcuts. If you move the executable, save Settings again. Turn startup
-  off before removing Ripple. --silent also suppresses the browser on launch.
-  If automatic chat connection is off, use Connect saved login.
+WHAT'S NEW
+- EventSub WebSocket chat and Helix sending replace IRC, with message
+  deduplication, reconnect, refresh and rate-limited replies.
+- !sounds / !sfx and !commands list enabled commands accessible to the
+  requester. Add a filter or page, e.g. !sounds mario, !sounds 2.
+  Change list cooldown and messages per page under Settings.
+  Built-ins take precedence over conflicting custom command names;
+  rename duplicates if necessary.
+- Reward actions: refresh existing Twitch custom rewards (Affiliate/Partner
+  broadcaster permission needed), pick a reward, choose a sound, clip or
+  random folder, volume and enable, preview, then save.
+  Existing reward fulfillment/refunds remain in Twitch. No reward creation.
+  Sound rewards use existing SFX routing and queue; video has a separate
+  single-source queue. Overlap does not play two videos on one OBS source.
+- OBS: Tools > WebSocket Server Settings, enable server and authentication.
+  Create a Media Source in the scene where clips should appear; turn off
+  looping. Enter its exact name, port (default 4455), password in Ripple,
+  save and test. OBS is only contacted for tests or video playback.
+  Ripple sends local paths to OBS on the same PC; OBS handles decoding.
+- Settings > Remote playback: optional remote on this PC's private IPv4
+  address, port 8751. Playback-only; not a full admin dashboard.
+  Enable each time you want remote access. Enter the displayed temporary
+  key on your phone/tablet. It changes on enable and exit. Disable to
+  revoke access. No files or OAuth credentials are sent to the remote.
+  HTTPS default needs a matching trusted certificate and HTTP.sys setup.
+  Windows administrator may need to reserve the exact address with
+  netsh http add urlacl url=https://192.168.1.10:8751/ user=YOURPC\YourUser
+  and bind a certificate with netsh http add sslcert; consult Windows
+  HTTP.sys documentation. Replace sample IP and account. If using HTTP,
+  reserve http:// instead; HTTP is unencrypted, only use on a trusted LAN.
+  Firewall: permit TCP 8751 only for Private profile, LocalSubnet.
+  Never port-forward or expose remote access to the internet.
+- Native EXE and tray icon; no added package or runtime dependency.
+  Removed unused WPF runtime from the bundle; Windows Forms remains.
 
-Optional live chat
-Register a Twitch developer app at https://dev.twitch.tv/console/apps
-Use a unique name, http://localhost as redirect, Chat Bot category and Public
-client type. Twitch may require 2FA. Never enter a password or secret in Ripple.
-In Twitch setup enter its public Client ID and the channel login without #.
-Get a code, then follow the activation link and approve chat read and send
-permissions with the account you want to speak as. Only approve your own code.
-Try !time from a viewer account. Avoid duplicate commands with other bots.
-Ripple listens whenever connected, even when your stream is offline.
-
-DATA AND ROLLBACK
-Use this localhost-only dashboard on a trusted PC. Only share the release ZIP.
-%LOCALAPPDATA%\RippleBot holds settings.json, Windows-user-protected login.dat
-and owner.dat, and intros.json with seen viewer logins for the latest stream.
-Before the first upgrade, Ripple copies existing settings to settings.json.pre04.
-For rollback disable startup, exit Ripple, rename settings.json to a unique
-backup, then copy settings.json.pre04 as settings.json and run v0.3.
-The snapshot predates edits made in v0.4. Audio files stay in place.
+ROLLBACK
+Exit Ripple. Disable startup first if enabled. Keep a backup of current
+settings.json, restore settings.json.pre05 as settings.json, and run v0.4.
+Reauthorize IRC using v0.4 if necessary; OAuth refresh tokens may have
+rotated. Backups may not be valid server-side anymore. No sound files changed.
 
 VERIFICATION
-Cross-built with .NET 10 and NAudio 2.2.1. Release executable 75,773,361 bytes.
-Automated checks passed for legacy settings, sound rules, intro persistence,
-queue policies, simulated Helix requests, failures and dashboard workflows.
-Live Twitch authorization, WebSocket delivery, Windows startup, real playback
-and resource use still require a Windows session. Compare idle RAM and CPU
-with your earlier baseline after connecting. No performance claims are implied.
-Source build from the Ripple folder with .NET 10 SDK: dotnet publish -c Release
+.NET 10 Windows x64 release cross-build succeeded. Automated legacy rule,
+queue, intro, simulated Helix and new listing tests passed. JavaScript syntax
+checks passed. Browser integration fixture could not run: local Chromium
+binary unavailable. Live Twitch, OBS, LAN, tray appearance, audio, startup,
+CPU and memory need testing on Windows. Package size is not RAM usage.
+Source build: cd Ripple; dotnet publish -c Release

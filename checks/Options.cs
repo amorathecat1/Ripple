@@ -1,4 +1,4 @@
-record Options(bool startup=false,bool dashboard=true,bool auto=true,bool mods=false,string sfx="",string intro="same",bool fallback=false,string mode="Interrupt",int limit=10,int gap=0,bool duplicates=false,int parallel=3,bool skipCommands=true,int spacing=3);
+record Options(bool startup=false,bool dashboard=true,bool auto=true,bool mods=false,string sfx="",string intro="same",bool fallback=false,string mode="Interrupt",int limit=10,int gap=0,bool duplicates=false,int parallel=3,bool skipCommands=true,int spacing=3,int listCooldown=20,int listCap=3);
 record Intro(string login,string message,string file,bool random,bool recursive,int volume,bool enabled);
 class History{
  public string stream {get;set;}="";

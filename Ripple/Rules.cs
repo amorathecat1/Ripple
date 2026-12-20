@@ -19,6 +19,9 @@ class SoundPicker {
  }
 }
 class Rules {
+ public List<Reward> rewards {get;set;}=new();
+ public int obsPort {get;set;}=4455;
+ public string obsSource {get;set;}="";
  public Options settings {get;set;}=new();
  public List<Intro> intros {get;set;}=new();
  public List<Rule> items {get;set;} = new();

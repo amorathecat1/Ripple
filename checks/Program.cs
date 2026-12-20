@@ -46,3 +46,10 @@ try{
  Console.WriteLine("Shuffle, new files, nested, repeat, aliases, rollback and bulk removal passed");
 }finally{dir.Delete(true);}
 await Program.ValidateV4();
+var listings=Enumerable.Range(0,90).Select(i=>new Rule("!sound"+i.ToString("D3"),"file.wav")).Append(new Rule("!secret","secret.wav",role:"Mods")).Append(new Rule("!disabled","file.wav",enabled:false)).Append(new Rule("!text",reply:"hello")).ToArray();
+var messages=CommandLists.Build(listings,"!sounds","",0,2);
+if(messages.Length!=2||messages.Any(x=>System.Text.Encoding.UTF8.GetByteCount(x)>450||x.Contains("!secret")||x.Contains("!disabled")||x.Contains("!text")))throw new Exception("List filters/limits");
+if(!CommandLists.Build(listings,"!sounds","secret",2,3)[0].Contains("!secret"))throw new Exception("List permission");
+if(!CommandLists.Build(listings,"!sounds","2",0,2)[0].Contains("3/"))throw new Exception("List pagination");
+if(!CommandLists.Build(listings,"!commands","text",0,3)[0].Contains("!text"))throw new Exception("List commands");
+Console.WriteLine("v0.5 discovery permissions, filtering, chunking and pagination passed");
