@@ -16,7 +16,19 @@ partial class Program {
  static string status="Offline",activity="Ready",code="";
  static void Open()=>Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
  static void Persist(){File.WriteAllText(config+".tmp",JsonSerializer.Serialize(db));File.Move(config+".tmp",config,true);}
+ static readonly SoundPicker picker=new();
+ static readonly HashSet<string> folders=new(StringComparer.OrdinalIgnoreCase);
+ static int generation;
+ static async void Trigger(Rule r){
+  int stamp=++generation;
+  try{
+   if(db.mute)throw new Exception("Unmute first.");
+   var path=r.random?await Task.Run(()=>picker.Pick(r)):r.file;
+   if(stamp==generation)Play(path,r.volume);
+  }catch(Exception e){if(stamp==generation)activity=e.Message;}
+ }
  static void Play(string file,int volume){
+  generation++;
   if(db.mute)throw new Exception("Unmute first.");
   if(!File.Exists(file))throw new Exception("Missing file. Check your sound folder.");
   player.Close();player.Open(new Uri(file));player.Volume=volume/100.0;player.Play();activity="Playing "+Path.GetFileName(file);
@@ -26,7 +38,7 @@ partial class Program {
   if(!first){Open();return;}
   try{
    Directory.CreateDirectory(home);
-   if(File.Exists(config)&&!File.Exists(config+".pre02"))File.Copy(config,config+".pre02");
+   if(File.Exists(config)&&!File.Exists(config+".pre03"))File.Copy(config,config+".pre03");
    if(File.Exists(config))db=JsonSerializer.Deserialize<Rules>(File.ReadAllText(config))!;
    else{
     db.folder=Path.Combine(home,"Sounds");Directory.CreateDirectory(db.folder);
@@ -71,6 +83,7 @@ partial class Program {
  static HashSet<string> scanned=new();
  static object Api(string path,JsonElement d){
   string Get(string k)=>d.GetProperty(k).GetString()!;
+  bool FolderAllowed(string f)=>folders.Contains(f)||db.items.Any(x=>x.random&&x.file==f);
   bool Known(string f)=>scanned.Contains(f)||db.items.Any(x=>x.file==f);
   switch(path){
    case "/guide":return Renderer.Guide;
@@ -83,23 +96,34 @@ partial class Program {
     if(batch.Any(x=>!scanned.Contains(x.file)||!File.Exists(x.file)))throw new Exception("A file is unavailable. Rescan the folder.");
     db.Batch(batch,Persist);break;
    case "/state":return new{db,status,activity,code};
+   case "/folder":
    case "/pick":
     using(var dlg=new FolderBrowserDialog{InitialDirectory=db.folder,ShowNewFolderButton=false}){
      using var owner=new Form{TopMost=true,Opacity=0,ShowInTaskbar=false};owner.Show();
-     if(dlg.ShowDialog(owner)==DialogResult.OK){db.folder=dlg.SelectedPath;scanned.Clear();Persist();}
-    }break;
+     if(dlg.ShowDialog(owner)==DialogResult.OK){if(path=="/folder"){folders.Add(dlg.SelectedPath);return dlg.SelectedPath;}
+      db.folder=dlg.SelectedPath;scanned.Clear();Persist();}
+    }if(path=="/folder")return "";break;
+   case "/manage":
+    db.Manage(d.GetProperty("original").Deserialize<Rule[]>()!,d.GetProperty("updated").Deserialize<Rule[]>()!,()=>{
+     File.Copy(config,config+".before-bulk",true);Persist();
+    });break;
+   case "/shuffle":
+    var sampleRule=d.GetProperty("rule").Deserialize<Rule>()!;
+    if(!sampleRule.random||!FolderAllowed(sampleRule.file))throw new Exception("Choose a folder first.");
+    if(db.mute)throw new Exception("Unmute first.");
+    activity="Choosing sound…";Trigger(sampleRule);break;
    case "/scan":
     scanned=Directory.EnumerateFiles(db.folder).Where(f=>Path.GetExtension(f).ToLowerInvariant() is ".mp3" or ".wav").ToHashSet();
     return scanned.Order().ToArray();
    case "/test":if(Known(Get("file")))Play(Get("file"),d.GetProperty("volume").GetInt32());break;
-   case "/stop":player.Close();activity="Stopped";break;
-   case "/mute":db.mute=!db.mute;if(db.mute)player.Close();Persist();break;
+   case "/stop":generation++;player.Close();activity="Stopped";break;
+   case "/mute":db.mute=!db.mute;if(db.mute){generation++;player.Close();}Persist();break;
    case "/save":
     var r=d.GetProperty("rule").Deserialize<Rule>()!;
-    if(r.file!=""&&!Known(r.file))throw new Exception("Scan folder again.");
+    if(r.random?!FolderAllowed(r.file):r.file!=""&&!Known(r.file))throw new Exception("Scan folder again.");
     db.Save(Get("old"),r);Persist();break;
    case "/remove":db.items.RemoveAll(x=>x.cmd==Get("cmd"));Persist();break;
-   case "/simulate":return db.Run(Get("msg"),"tester",0,x=>Play(x.file,x.volume),out _);
+   case "/simulate":return db.Run(Get("msg"),"tester",0,Trigger,out _);
    case "/connect":
     if(!System.Text.RegularExpressions.Regex.IsMatch(Get("channel"),"^[a-z0-9_]{1,25}$")||!System.Text.RegularExpressions.Regex.IsMatch(Get("client"),"^[a-zA-Z0-9]{10,64}$"))throw new Exception("Check channel login and public Client ID.");
     Disconnect();db.channel=Get("channel");db.client=Get("client");Persist();Start(true);break;

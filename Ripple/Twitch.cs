@@ -75,7 +75,7 @@ partial class Program{
       var tags=parts[0].TrimStart('@').Split(';');
       int rank=user==db.channel?3:tags.Contains("mod=1")?2:tags.Contains("subscriber=1")?1:0;
       try{
-       var note=db.Run(parts[4][1..],user,rank,x=>Play(x.file,x.volume),out var reply);
+       var note=db.Run(parts[4][1..],user,rank,Trigger,out var reply);
        if(note!="No active command")activity=user+" · "+note;
        if(reply!=""&&Environment.TickCount64>=next){next=Environment.TickCount64+1600;await writer.WriteLineAsync($"PRIVMSG #{db.channel} :{reply}");}
       }catch(FileNotFoundException){activity="Missing sound";}catch(Exception)when(!ct.IsCancellationRequested){activity="Check playback or chat connection";}

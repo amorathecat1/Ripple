@@ -2,13 +2,16 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101016;color:#f5f4fc;font:15px/1.5 "Segoe UI",sans-serif}aside{position:fixed;inset:0 auto 0 0;background:#171720;width:225px;padding:30px 18px;border-right:1px solid #292933}b{font-size:23px;letter-spacing:-.6px}i{font-style:normal;color:#b096ff}small,label,p{color:#aaaabd}small{display:block;font-size:13px;overflow-wrap:anywhere}main{margin-left:225px;padding:32px 5%;max-width:1350px}header,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}section,dialog{background:#1b1b26;color:inherit;border:1px solid #30303e;border-radius:16px;padding:20px;margin:20px 0}dialog{margin:auto;width:min(530px,94%)}dialog::backdrop{background:#06060bbb}button,input,select{font:inherit;border-radius:9px;background:#292936;color:inherit;border:1px solid #39394b;padding:9px 14px;max-width:100%}input,select{background:#13131c;accent-color:#a68afa}button{cursor:pointer;font-weight:500}button:hover{border-color:#ab90ff}aside button{width:100%;text-align:left;margin:4px 0;border:none;color:#bdbccd;background:none;padding:12px}.active{color:#c5afff;background:#30274b}.primary{background:#a88afa;color:#19112e;font-weight:650}.warn{color:#ff9cac}h1{font-size:30px;letter-spacing:-1px;margin:28px 0 0}h2,p{margin:5px 0 16px}.row{border-top:1px solid #30303d;padding:15px 0}.row:last-child{padding-bottom:0}.grow{flex:1;min-width:135px;overflow-wrap:anywhere}strong{color:#c2adff}label{display:block;margin:14px 0}label input:not([type=checkbox]),select{display:block;width:100%;margin-top:6px}a{color:#c5afff}#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f0eaff;color:#211535;border-radius:12px;z-index:9}#notice:not(:empty){padding:12px 18px}#status{color:#6de1be}.tag{letter-spacing:1.6px;font-size:11px;font-weight:bold;color:#aca4c3}footer{margin-top:18px}[hidden]{display:none!important}@media(max-width:800px){aside{position:static;width:auto;padding:12px}aside button{width:auto}main{margin:0;padding:15px}aside br{display:none}}
 #library{width:min(990px,96vw)}#editor{width:min(670px,96vw)}dialog{max-height:94vh}#tracks{overflow:auto;max-height:40vh;margin-top:12px}.track{display:grid;grid-template-columns:25px 1fr minmax(180px,1fr) 90px 60px;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #363644}.track input{min-width:0;width:100%}.track:has(:checked){background:#28233a}.track small{font-size:13px;color:#d4d1e0}.track small.warn,.warn{color:#ffafae}.track input:invalid,[aria-invalid=true]{border-color:#ed8888}button:disabled{opacity:.48;cursor:default}#defaults label{flex:1;min-width:105px;margin:7px 0}#sample{background:#12131c;padding:15px;border-radius:10px;overflow-wrap:anywhere}#sample label{flex:1;margin:3px 0}#sample input,#sample select{min-width:105px;padding:7px}#docs details{padding:14px 0;border-top:1px solid #383746}summary{cursor:pointer;font-weight:600}code{color:#c6acff}#insert{max-width:220px;padding:6px}#notice{position:fixed}input[type=checkbox]{accent-color:#ad94ff}#count{margin-left:14px}#docs p{margin-top:10px}#library footer{justify-content:space-between}
+#bulk{width:min(1200px,97vw)}#batchControls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#batchControls label{flex:1;min-width:110px}.bulkrow{display:grid;grid-template-columns:24px 1fr 1.15fr 75px 85px 85px 134px 30px 40px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #393946;min-width:930px}.bulkrow input,.bulkrow select,.bulkrow button{width:100%;min-width:0;padding:8px}.bulkrow:has(input:first-child:checked){background:#30274b}#folders{display:flex;gap:8px;flex-wrap:wrap}#randomOpts{padding-top:12px}
 </style>
-<aside><b><i>❙ı❙ı</i> Ripple</b><br><br><br><button onclick="page(0)">♫　Sound effects</button><button onclick="page(1)">#　Commands</button><button onclick="page(2)">◎　Twitch setup</button><button onclick="page(3)">ⓘ　Documentation</button><br><br><small>Windows · v0.2</small></aside>
+<aside><b><i>❙ı❙ı</i> Ripple</b><br><br><br><button onclick="page(0)">♫　Sound effects</button><button onclick="page(1)">#　Commands</button><button onclick="page(2)">◎　Twitch setup</button><button onclick="page(3)">ⓘ　Documentation</button><br><br><small>Windows · v0.3</small></aside>
 <main><header><div><div class=tag>TWITCH CHAT</div><span id=status>Offline</span></div><div><button id=mute onclick="act('mute')">Mute</button> <button onclick="act('stop')">■ Stop sound</button></div></header>
-<div id=manage><header><div><h1 id=heading></h1><p id=sub></p></div><button class=primary id=add></button></header>
+<div id=manage><header><div><h1 id=heading></h1><p id=sub></p></div><div id=folders><button onclick="bulkEdit()">Bulk edit</button><button onclick="newFolder()">+ Add random folder</button></div><button class=primary id=add></button></header>
 <section><input id=q placeholder="Search assignments" oninput="list()"><span id=count></span><div id=rows></div></section></div>
 <section id=docs hidden>
-<div class=tag>RIPPLE 0.2　 /　 OFFLINE GUIDE</div><h2>Documentation</h2>
+<div class=tag>RIPPLE 0.3　 /　 OFFLINE GUIDE</div><h2>Documentation</h2>
+<details open><summary>Random folders and aliases</summary><p>Sound effects → Add random folder. Choose a local folder, set a command like !laugh and optionally add !lol, !haha as aliases. Each trigger scans for MP3 and WAV files. Subfolders are optional. Hidden files and linked directories are skipped. New files are included automatically.</p><p>Repeat prevention remembers the last choice for that folder until exit, including previews. A lone file can repeat. Aliases share access and cooldowns. Test random sound bypasses cooldowns. Check activity for missing or empty folders.</p></details>
+<details><summary>Bulk editing and removal</summary><p>Bulk edit lets you change rows directly. Check rows for shared settings or removal. Selections persist across filters. Apply to selected updates the draft. Save all changes commits the draft. Cancel discards it. Removal only affects assignments. The previous settings are backed up as settings.json.before-bulk before each bulk save.</p></details>
 <details open><summary>Write a command</summary>
 <p>Open Commands → Add command. Start with ! and use 1–32 letters (a–z), numbers, underscores or hyphens. Commands ignore case and share names with sounds. Responses can use up to 180 characters. Keep expanded replies within 450 UTF-8 bytes. Replies starting with a slash or period are blocked.</p>
 <p>Try <code>!hug</code> with <code>{user} gives {target} a hug!</code>. Type <code>@Ginger</code> under Arguments to see the result. The preview skips cooldowns and never posts. Local chat test runs saved commands as an ordinary viewer and uses real cooldowns.</p>
@@ -26,8 +29,14 @@
 <dialog id=library><header><h2>Sound library</h2><button onclick="$('library').close()">Close</button></header><small id=folder></small><footer><button onclick="scan(true)">Choose folder</button><button onclick="scan()">Rescan</button></footer><header id=defaults><label>Default volume %<input id=dvol type=number min=0 max=100 value=50></label><label>Global (s)<input id=dg type=number min=0 max=86400 value=10></label><label>Per viewer (s)<input id=dp type=number min=0 max=86400 value=20></label><label>Access<select id=dr><option>Everyone</option><option>Subscribers</option><option>Mods</option><option>Broadcaster</option></select></label></header>
 <header><input id=filter placeholder="Find MP3 or WAV" oninput="files()"><label><input type=checkbox id=hide checked onchange="files()"> Hide assigned</label><button onclick="selectShown(true)">Select visible</button><button onclick="selectShown(false)">Clear visible</button></header>
 <small>File　 /　 Editable command　 /　 Volume %　 /　 Preview</small><div id=tracks></div><footer><small id=validation></small><button id=commit class=primary disabled>Import selected</button></footer></dialog>
-<dialog id=editor><h2 id=title></h2><small id=filename></small>
-<form id=edit><label>Command<input id=cmd required maxlength=33></label><div id=text><header><span>Response · <span id=chars></span>/180</span><select id=insert aria-label="Insert variable"><option value="">+ Insert variable</option></select></header><label><input id=reply maxlength=180 placeholder="{user} gives {target} a hug!"></label>
+<dialog id=bulk><header><h2>Bulk edit sounds</h2><button onclick="$('bulk').close()">Cancel</button></header>
+<small>Edit any row directly. Check rows to apply shared changes or remove assignments. Blank fields keep existing values.</small>
+<form id=batchControls><label>Volume %<input id=setvolume type=number min=0 max=100></label><label>Global (s)<input id=setdelay type=number min=0 max=86400></label><label>Per viewer (s)<input id=setpersonal type=number min=0 max=86400></label><label>Access<select id=setrole><option value="">Keep</option><option>Everyone</option><option>Subscribers</option><option>Mods</option><option>Broadcaster</option></select></label><label>Status<select id=setenabled><option value="">Keep</option><option value=true>Enabled</option><option value=false>Disabled</option></select></label><button id=apply>Apply to selected</button></form>
+<header><input id=findBulk placeholder="Filter assignments" oninput="drawBulk()"><button onclick="checkBulk(true)">Select visible</button><button onclick="checkBulk(false)">Clear visible</button><button class=warn id=discard>Remove selected</button></header>
+<div style="overflow:auto;max-height:48vh"><div class="bulkrow tag" style="position:sticky;top:0;background:#212130"><span></span><span>FILE / FOLDER</span><span>COMMAND</span><span>VOL %</span><span>GLOBAL</span><span>VIEWER</span><span>ACCESS</span><span>ON</span></div><div id=changes></div></div>
+<footer><small id=selection class=grow></small><button id=saveBulk class=primary>Save all changes</button></footer></dialog>
+<dialog id=editor><h2 id=title></h2><small id=filename></small><div id=randomOpts><button id=changeFolder>Change folder</button><label><input type=checkbox id=avoid> Prevent consecutive repeats</label><label><input type=checkbox id=recursive> Include subfolders</label><small id=lastSound></small></div>
+<form id=edit><label>Command<input id=cmd required maxlength=33></label><label id=aliasLabel>Aliases · comma-separated<input id=aliases placeholder="!lol, !haha"></label><div id=text><header><span>Response · <span id=chars></span>/180</span><select id=insert aria-label="Insert variable"><option value="">+ Insert variable</option></select></header><label><input id=reply maxlength=180 placeholder="{user} gives {target} a hug!"></label>
 <div id=sample><header><span class=tag>LIVE PREVIEW　 /　 LOCAL ONLY</span><button type=button onclick="renderSample()">Roll again</button></header>
 <header><label>Username<input id=who value=ExampleViewer maxlength=25></label><label>Arguments<input id=args value="@Friend" maxlength=500></label><label>Viewer role<select id=rank><option>Viewer</option><option>Subscriber</option><option>Moderator</option><option>Broadcaster</option></select></label></header>
 <small id=chatline></small><strong id=answer></strong><small class=warn id=warning></small></div></div><label id=vol>Volume · <span id=percent></span>%<input type=range id=volume oninput="$('percent').textContent=this.value"></label>
@@ -46,12 +55,12 @@ window.onunhandledrejection=e=>notify(e.reason.message)
 async function refresh(){
  let v=await api('state'),changed=JSON.stringify(db)!=JSON.stringify(v.db)
  if(!db){$('client').value=v.db.client;$('channel').value=v.db.channel}
- db=v.db;$('status').textContent=v.status;$('activity').textContent=v.activity;$('auth').hidden=!v.code;$('code').textContent=v.code;$('mute').textContent=db.mute?'Unmute':'Mute'
+ db=v.db;$('status').textContent=v.status;$('lastSound').textContent=$('activity').textContent=v.activity;$('auth').hidden=!v.code;$('code').textContent=v.code;$('mute').textContent=db.mute?'Unmute':'Mute'
  if(changed)list()
 }
 async function act(k,d){await api(k,d);await refresh()}
 function page(n){
- mode=n;document.querySelectorAll('aside button').forEach((b,i)=>b.classList.toggle('active',i==n))
+ $('folders').hidden=n!=0;mode=n;document.querySelectorAll('aside button').forEach((b,i)=>b.classList.toggle('active',i==n))
  $('docs').hidden=n!=3;$('manage').hidden=n>=2;$('setup').hidden=n!=2;$('q').value=''
  $('heading').textContent=n?'Chat commands':'Sound effects'
  $('sub').textContent=n?'Replies sent by your Twitch account.':'Plays directly on this PC, even with OBS closed.'
@@ -69,8 +78,8 @@ function test(file,volume){return act('test',{file,volume})}
 function list(){
  $('count').textContent=db.items.filter(r=>!!r.file==(mode==0)).length+' configured'
  $('rows').replaceChildren()
- for(let r of db.items.filter(r=>!!r.file==(mode==0)&&[r.cmd,nameOf(r.file),r.reply].join(' ').toLowerCase().includes($('q').value.toLowerCase()))){
- row('rows',r.cmd+(r.enabled?'':' · Disabled'),(r.file?nameOf(r.file)+' · '+r.volume+'%':r.reply)+' · '+r.delay+'s · '+r.role,{...(r.file?{'▶ Test':()=>test(r.file,r.volume)}:{}),Edit:()=>edit(r)})
+ for(let r of db.items.filter(r=>!!r.file==(mode==0)&&[r.cmd,r.aliases,nameOf(r.file),r.reply].join(' ').toLowerCase().includes($('q').value.toLowerCase()))){
+ row('rows',r.cmd+(r.aliases?' · '+r.aliases:'')+(r.enabled?'':' · Disabled'),(r.file?(r.random?'Shuffle · ':'')+nameOf(r.file)+' · '+r.volume+'%':r.reply)+' · '+r.delay+'s · '+r.role,{...(r.file?{'▶ Test':()=>r.random?shuffle(r):test(r.file,r.volume)}:{}),Edit:()=>edit(r)})
  }
  if(!$('rows').children.length)$('rows').textContent='No matches. Add an assignment or clear your search.'
 }
@@ -101,7 +110,7 @@ function files(){
  validate()
 }
 function validate(){
- let chosen=drafts.filter(d=>d.selected),names=new Set(db.items.map(r=>r.cmd)),duplicates=new Set()
+ let chosen=drafts.filter(d=>d.selected),names=new Set(db.items.flatMap(r=>[r.cmd,...aliasesOf(r)])),duplicates=new Set()
  for(let d of chosen){if(names.has(d.cmd))duplicates.add(d.cmd);names.add(d.cmd)}
  let bad=0
  for(let d of drafts){
@@ -140,15 +149,84 @@ $('insert').onchange=e=>{
  e.target.value='';field.focus();renderSample()
 }
 api('guide').then(guide=>{for(let x of guide){$('insert').add(new Option(x.token,x.token));row('reference',x.token,x.meaning,{})}})
-function edit(r,file=r?.file||''){
+const aliasesOf=r=>(r.aliases||'').split(',').map(a=>a.trim()).filter(Boolean)
+async function newFolder(){
+ const f=await api('folder')
+ if(f)edit(undefined,f,true)
+}
+const shuffle=rule=>act('shuffle',{rule})
+let original=[], changes=[], shown=[]
+function bulkEdit(){
+ original=db.items.filter(r=>r.file)
+ changes=original.map(r=>({r:{...r},checked:false}))
+ $('findBulk').value=''
+ $('batchControls').reset()
+ drawBulk();$('bulk').showModal()
+}
+function tally(){
+ let selected=changes.filter(c=>c.checked).length
+ $('selection').textContent=selected+' selected across filters · '+(original.length-changes.length)+' pending removal'
+ $('discard').disabled=$('apply').disabled=!selected
+}
+function checkBulk(value){shown.forEach(c=>c.checked=value);drawBulk()}
+function drawBulk(){
+ const root=$('changes');root.replaceChildren()
+ shown=changes.filter(({r})=>[r.cmd,r.aliases,nameOf(r.file)].join(' ').toLowerCase().includes($('findBulk').value.toLowerCase()))
+ for(const c of shown){
+  let r=c.r,el=document.createElement('div');el.className='bulkrow'
+  el.innerHTML='<input aria-label="Select row" type=checkbox><small></small><input aria-label="Command" maxlength=33><input aria-label="Volume" type=number min=0 max=100><input aria-label="Global seconds" type=number min=0 max=86400><input aria-label="Viewer seconds" type=number min=0 max=86400><select aria-label="Access">'+$('role').innerHTML+'</select><input aria-label="Enabled" type=checkbox><button type=button>▶</button>'
+  const [mark,name,cmd,v,g,u,access,on,play]=el.children
+  name.textContent=(r.random?'Shuffle · ':'')+nameOf(r.file);name.title=r.file
+  mark.checked=c.checked;mark.onchange=()=>{c.checked=mark.checked;tally()}
+  for(let [field,key] of [[cmd,'cmd'],[v,'volume'],[g,'delay'],[u,'personal'],[access,'role']]){
+   field.value=r[key];field.oninput=()=>r[key]=field.type=='number'?(field.value===''?null:+field.value):key=='cmd'?field.value.trim().toLowerCase():field.value
+  }
+  on.checked=r.enabled;on.onchange=()=>r.enabled=on.checked
+  play.onclick=()=>r.random?shuffle(r):test(r.file,r.volume)
+  root.append(el)
+ }
+ tally()
+}
+$('batchControls').onsubmit=e=>{
+ e.preventDefault()
+ for(let c of changes.filter(c=>c.checked)){
+  for(let key of ['volume','delay','personal','role','enabled']){
+   let value=$('set'+key).value
+   if(value!=='')c.r[key]=key=='role'?value:key=='enabled'?value=='true':+value
+  }
+ }
+ drawBulk()
+}
+$('discard').onclick=()=>{changes=changes.filter(c=>!c.checked);drawBulk()}
+$('saveBulk').onclick=async()=>{
+ const updated=changes.map(c=>c.r),removed=original.length-updated.length
+ let names=new Set(db.items.filter(r=>!r.file).flatMap(r=>[r.cmd,...aliasesOf(r)]))
+ for(let r of updated){
+  for(let n of [r.cmd,...aliasesOf(r)]){
+   if(!/^![a-z0-9_-]{1,32}$/.test(n)||names.has(n))return notify('Invalid or duplicate command '+n)
+   names.add(n)
+  }
+  if([r.volume,r.delay,r.personal].some(n=>!Number.isInteger(n)||n<0||n>86400)||r.volume>100)return notify('Check numbers for '+r.cmd)
+ }
+ if(removed&&!confirm('Remove '+removed+' assignments and save all edits? Audio files remain untouched.'))return
+ await act('manage',{original,updated});$('bulk').close();notify('Saved sound assignments')
+}
+function edit(r,file=r?.file||'',random=r?.random||false){
  let old=r?.cmd||''
  r??={cmd:'!'+nameOf(file).replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]/g,'_').slice(0,32),reply:'',volume:50,delay:10,personal:20,role:'Everyone',enabled:true}
- $('title').textContent=file?'Sound settings':'Chat command';$('filename').textContent=file
+ $('randomOpts').hidden=!random;$('aliasLabel').hidden=!file
+ $('lastSound').textContent=''
+ $('changeFolder').onclick=async()=>{let f=await api('folder');if(f){file=f;$('filename').textContent=f}}
+ $('aliases').value=r.aliases||'';$('avoid').checked=r.avoid!==false;$('recursive').checked=!!r.recursive
+ if(random&&!old)r.cmd='!'+nameOf(file).toLowerCase().replace(/[^a-z0-9_-]+/g,'_').slice(0,32)
+ const extras=()=>({random,recursive:$('recursive').checked,avoid:$('avoid').checked,aliases:$('aliases').value.split(',').map(a=>a.trim().toLowerCase()).filter(Boolean).join(', ')})
+ $('title').textContent=random?'Random sound folder':file?'Sound settings':'Chat command';$('filename').textContent=file
  for(let k of ['cmd','volume','reply','delay','personal','role'])$(k).value=r[k]
  $('enabled').checked=r.enabled;$('percent').textContent=r.volume;$('vol').hidden=$('preview').hidden=!file;$('text').hidden=!!file
- $('preview').onclick=()=>test(file,+$('volume').value)
+ $('preview').textContent=random?'▶ Test random sound':'▶ Test'
+ $('preview').onclick=()=>random?shuffle({...r,...extras(),file,volume:+$('volume').value}):test(file,+$('volume').value)
  $('remove').hidden=!old;$('remove').onclick=async()=>{if(confirm('Remove '+old+'? Audio files stay on disk.')){await act('remove',{cmd:old});$('editor').close()}}
- $('edit').onsubmit=async e=>{e.preventDefault();let rule={file,cmd:$('cmd').value.trim().toLowerCase(),enabled:$('enabled').checked,reply:$('reply').value,role:$('role').value}
+ $('edit').onsubmit=async e=>{e.preventDefault();let rule={...extras(),file,cmd:$('cmd').value.trim().toLowerCase(),enabled:$('enabled').checked,reply:$('reply').value,role:$('role').value}
  for(let k of ['volume','delay','personal'])rule[k]=+$(k).value
  await act('save',{old,rule});$('editor').close();notify('Saved '+rule.cmd)}
  $('editor').showModal();$('editor').scrollTop=0;if(!file)renderSample()
