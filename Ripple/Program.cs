@@ -26,6 +26,7 @@ partial class Program {
   if(!first){Open();return;}
   try{
    Directory.CreateDirectory(home);
+   if(File.Exists(config)&&!File.Exists(config+".pre02"))File.Copy(config,config+".pre02");
    if(File.Exists(config))db=JsonSerializer.Deserialize<Rules>(File.ReadAllText(config))!;
    else{
     db.folder=Path.Combine(home,"Sounds");Directory.CreateDirectory(db.folder);
@@ -57,7 +58,7 @@ partial class Program {
    string content;
    if(req.HttpMethod=="GET"&&req.RawUrl=="/"){res.ContentType="text/html; charset=utf-8";content=html;}
    else{
-    if(req.HttpMethod!="POST"||req.Headers["Origin"]!=url.TrimEnd('/')||req.Headers["X-Ripple"]!="1"||req.ContentLength64 is <0 or >32768){res.StatusCode=403;return;}
+    if(req.HttpMethod!="POST"||req.Headers["Origin"]!=url.TrimEnd('/')||req.Headers["X-Ripple"]!="1"||req.ContentLength64 is <0 or >2097152){res.StatusCode=403;return;}
     res.ContentType="application/json";
     try{
      var data=JsonSerializer.Deserialize<JsonElement>(await new StreamReader(req.InputStream).ReadToEndAsync());
@@ -72,6 +73,15 @@ partial class Program {
   string Get(string k)=>d.GetProperty(k).GetString()!;
   bool Known(string f)=>scanned.Contains(f)||db.items.Any(x=>x.file==f);
   switch(path){
+   case "/guide":return Renderer.Guide;
+   case "/preview":
+    var sample=Renderer.Render(Get("reply"),Get("user"),Get("args"),db.channel);
+    if(d.GetProperty("rank").GetInt32()<Renderer.Rank(Get("role")))return new Output(sample.text,"This viewer lacks permission.");
+    return sample;
+   case "/batch":
+    var batch=d.GetProperty("rules").Deserialize<Rule[]>()!;
+    if(batch.Any(x=>!scanned.Contains(x.file)||!File.Exists(x.file)))throw new Exception("A file is unavailable. Rescan the folder.");
+    db.Batch(batch,Persist);break;
    case "/state":return new{db,status,activity,code};
    case "/pick":
     using(var dlg=new FolderBrowserDialog{InitialDirectory=db.folder,ShowNewFolderButton=false}){

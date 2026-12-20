@@ -9,3 +9,15 @@ db.Save("",new Rule("!solo","a",delay:0));
 Run("!solo");Run("!solo");Run("!solo","b");if(hits!=4)throw new Exception();
 db.mute=true;if(Run("!ping")!="Muted")throw new Exception();
 Console.WriteLine("Rules passed");
+var legacy=System.Text.Json.JsonSerializer.Deserialize<Rules>("""{"channel":"demo","client":"oldclient","folder":"sounds","items":[{"cmd":"!time","file":"","reply":"Local time is {time}","volume":50,"delay":10,"personal":20,"role":"Everyone","enabled":true}]}""")!;
+var batch=Enumerable.Range(0,45).Select(i=>new Rule("!s"+i,"test"+i+".mp3")).ToArray();
+legacy.Batch(batch,()=>{});
+try{legacy.Batch([new("!test","foo"),batch[2]],()=>{});}catch{}
+if(legacy.items.Count!=46||legacy.client!="oldclient"||legacy.items[0].reply!="Local time is {time}")throw new Exception();
+foreach(var x in Renderer.Guide)if(Renderer.Render(x.token,"Alice","@Bob hello","demo").warning!="")throw new Exception(x.token);
+if(Renderer.Render("{unknown}","a","","").warning==""||Renderer.Render("{target}","a","","").warning=="")throw new Exception();
+var hug=new Rule("!hug","","{user} hugs {target} {2} {channel}");
+legacy.Save("",hug);
+for(int i=0;i<10;i++)Renderer.Render(hug.reply,"Alice","@Bob today","demo");
+if(legacy.Run("!hug @Bob today","Alice",0,x=>{},out _)!="Alice hugs Bob today demo")throw new Exception();
+Console.WriteLine("Import, legacy settings, preview and variables passed");

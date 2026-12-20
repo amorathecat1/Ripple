@@ -13,16 +13,26 @@ class Rules {
   if(r.file==""&&(string.IsNullOrWhiteSpace(r.reply)||r.reply.Length>180||r.reply.Contains('\n')||r.reply.Contains('\r')||r.reply.TrimStart().StartsWith("/")||r.reply.TrimStart().StartsWith(".")))throw new Exception("Enter a plain chat response up to 180 characters.");
   items.RemoveAll(x=>x.cmd==old);items.Add(r);
  }
+ public void Batch(Rule[] rules,Action persist){
+  var before=items;
+  items=new(before);
+  try{foreach(var r in rules)Save("",r);persist();}
+  catch{items=before;throw;}
+ }
  public string Run(string msg,string user,int rank,Action<Rule> play,out string reply){
   reply="";
   var r=items.Find(x=>x.enabled&&x.cmd==msg.Trim().Split(' ')[0].ToLowerInvariant());
   if(r==null)return "No active command";
-  if(rank<(r.role switch{"Everyone"=>0,"Subscribers"=>1,"Mods"=>2,_=>3}))return "Permission denied";
+  if(rank<Renderer.Rank(r.role))return "Permission denied";
   if(r.file!=""&&mute)return "Muted";
   var now=Environment.TickCount64;var key=r.cmd+" "+user;
   var wait=Math.Max(until.GetValueOrDefault(key),until.GetValueOrDefault(r.cmd))-now;
   if(wait>0)return $"Cooldown · {(wait+999)/1000}s left";
-  if(r.file!="")play(r);else reply=r.reply.Replace("{time}",DateTime.Now.ToString("h:mm tt")).Replace("{user}",user);
+  if(r.file!="")play(r);else {
+   var result=Renderer.Render(r.reply,user,msg.Trim()[r.cmd.Length..].Trim(),channel);
+   if(result.warning!="")return result.warning;
+   reply=result.text;
+  }
   if(until.Count>500)foreach(var k in until.Where(p=>p.Value<=now).Select(p=>p.Key).ToArray())until.Remove(k);
   until[key]=now+r.personal*1000;until[r.cmd]=now+r.delay*1000;
   return reply==""?"Playing "+r.cmd:reply;

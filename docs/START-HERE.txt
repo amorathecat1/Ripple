@@ -1,4 +1,25 @@
-RIPPLE 0.1   |   Windows x64 preview
+RIPPLE 0.2   |   Windows x64 preview
+
+Upgrading from 0.1
+Exit Ripple via the system tray. Do not click Disconnect if you want to keep
+your sign-in. Extract this release to a fresh folder and run Ripple.exe on
+the same Windows account. Keep the old folder for rollback. No reimport needed.
+Settings and login storage are unchanged. The app creates a one-time backup
+of existing settings at %LOCALAPPDATA%\RippleBot\settings.json.pre02.
+To restore, exit Ripple, rename settings.json to settings.old, copy the backup
+as settings.json and start the old build. Do not share the data folder.
+
+New in this release
+- Sound effects > Add sound. Select visible after filtering, rename commands
+  in place, Tab between names, set volumes and apply shared cooldowns and
+  permissions. Hidden selections still count. Import saves the whole batch.
+- Commands > Add command. Try !hug and "{user} gives {target} a hug!"
+  without the quotes. Edit the sample arguments or viewer role. Preview is
+  local only, skips cooldowns and sends nothing. Roll again reruns random values.
+- Open Documentation for the full variable list, formats and examples.
+  Unknown variables and missing arguments suppress responses. Check old
+  replies that contain literal curly braces before using them on stream.
+- Time uses the Windows clock. No viewer timezone tracking.
 
 Extract the ZIP and run Ripple.exe as your usual Windows user. This is an unsigned
 test build. No installer, administrator rights, OBS or separate runtime required.
@@ -11,7 +32,7 @@ Try it offline
 1. Click Test next to !ping. Expect a short two-note chime on the default output.
 2. Run !ping in Local chat test twice to see cooldowns. Try !time as well.
 3. Choose Add sound > Choose folder. Pick a folder with MP3 or WAV files directly
-   inside. Preview and assign a file, set volume and permissions, then save.
+   inside. Select a file, edit the command and click Import.
    Rescan after adding files. Moving a file breaks its assignment. Remove and
    reassign it. Remove never deletes the original file.
 4. Under Commands add a reply like "Welcome {user}!" or "Here it is {time}".

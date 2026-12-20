@@ -1,19 +1,36 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Ripple • Stream controls</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101016;color:#f5f4fc;font:15px/1.5 "Segoe UI",sans-serif}aside{position:fixed;inset:0 auto 0 0;background:#171720;width:225px;padding:30px 18px;border-right:1px solid #292933}b{font-size:23px;letter-spacing:-.6px}i{font-style:normal;color:#b096ff}small,label,p{color:#aaaabd}small{display:block;font-size:13px;overflow-wrap:anywhere}main{margin-left:225px;padding:32px 5%;max-width:1350px}header,.row,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}section,dialog{background:#1b1b26;color:inherit;border:1px solid #30303e;border-radius:16px;padding:20px;margin:20px 0}dialog{margin:auto;width:min(530px,94%)}dialog::backdrop{background:#06060bbb}button,input,select{font:inherit;border-radius:9px;background:#292936;color:inherit;border:1px solid #39394b;padding:9px 14px;max-width:100%}input,select{background:#13131c;accent-color:#a68afa}button{cursor:pointer;font-weight:500}button:hover{border-color:#ab90ff}aside button{width:100%;text-align:left;margin:4px 0;border:none;color:#bdbccd;background:none;padding:12px}.active{color:#c5afff;background:#30274b}.primary{background:#a88afa;color:#19112e;font-weight:650}.warn{color:#ff9cac}h1{font-size:30px;letter-spacing:-1px;margin:28px 0 0}h2,p{margin:5px 0 16px}.row{border-top:1px solid #30303d;padding:15px 0}.row:last-child{padding-bottom:0}.grow{flex:1;min-width:135px;overflow-wrap:anywhere}strong{color:#c2adff}label{display:block;margin:14px 0}label input:not([type=checkbox]),select{display:block;width:100%;margin-top:6px}a{color:#c5afff}#notice{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#f0eaff;color:#211535;border-radius:12px;z-index:9}#notice:not(:empty){padding:12px 18px}#status{color:#6de1be}.tag{letter-spacing:1.6px;font-size:11px;font-weight:bold;color:#aca4c3}footer{margin-top:18px}[hidden]{display:none!important}@media(max-width:800px){aside{position:static;width:auto;padding:12px}aside button{width:auto}main{margin:0;padding:15px}aside br{display:none}}
+#library{width:min(990px,96vw)}#editor{width:min(670px,96vw)}dialog{max-height:94vh}#tracks{overflow:auto;max-height:40vh;margin-top:12px}.track{display:grid;grid-template-columns:25px 1fr minmax(180px,1fr) 90px 60px;gap:10px;align-items:center;padding:8px;border-bottom:1px solid #363644}.track input{min-width:0;width:100%}.track:has(:checked){background:#28233a}.track small{font-size:13px;color:#d4d1e0}.track small.warn,.warn{color:#ffafae}.track input:invalid,[aria-invalid=true]{border-color:#ed8888}button:disabled{opacity:.48;cursor:default}#defaults label{flex:1;min-width:105px;margin:7px 0}#sample{background:#12131c;padding:15px;border-radius:10px;overflow-wrap:anywhere}#sample label{flex:1;margin:3px 0}#sample input,#sample select{min-width:105px;padding:7px}#docs details{padding:14px 0;border-top:1px solid #383746}summary{cursor:pointer;font-weight:600}code{color:#c6acff}#insert{max-width:220px;padding:6px}#notice{position:fixed}input[type=checkbox]{accent-color:#ad94ff}#count{margin-left:14px}#docs p{margin-top:10px}#library footer{justify-content:space-between}
 </style>
-<aside><b><i>❙ı❙ı</i> Ripple</b><br><br><br><button onclick="page(0)">♫　Sound effects</button><button onclick="page(1)">#　Commands</button><button onclick="page(2)">◎　Twitch setup</button><br><br><small>Windows · v0.1</small></aside>
+<aside><b><i>❙ı❙ı</i> Ripple</b><br><br><br><button onclick="page(0)">♫　Sound effects</button><button onclick="page(1)">#　Commands</button><button onclick="page(2)">◎　Twitch setup</button><button onclick="page(3)">ⓘ　Documentation</button><br><br><small>Windows · v0.2</small></aside>
 <main><header><div><div class=tag>TWITCH CHAT</div><span id=status>Offline</span></div><div><button id=mute onclick="act('mute')">Mute</button> <button onclick="act('stop')">■ Stop sound</button></div></header>
 <div id=manage><header><div><h1 id=heading></h1><p id=sub></p></div><button class=primary id=add></button></header>
-<section><input id=q placeholder="Search assignments" oninput="list()"><div id=rows></div></section></div>
-<section id=setup hidden><h2>Connect Twitch</h2><p>Register a Public application in the <a href="https://dev.twitch.tv/console/apps" target=_blank rel=noopener>Twitch developer console</a>. Use http://localhost as the redirect URL. Copy only its Client ID.</p>
+<section><input id=q placeholder="Search assignments" oninput="list()"><span id=count></span><div id=rows></div></section></div>
+<section id=docs hidden>
+<div class=tag>RIPPLE 0.2　 /　 OFFLINE GUIDE</div><h2>Documentation</h2>
+<details open><summary>Write a command</summary>
+<p>Open Commands → Add command. Start with ! and use 1–32 letters (a–z), numbers, underscores or hyphens. Commands ignore case and share names with sounds. Responses can use up to 180 characters. Keep expanded replies within 450 UTF-8 bytes. Replies starting with a slash or period are blocked.</p>
+<p>Try <code>!hug</code> with <code>{user} gives {target} a hug!</code>. Type <code>@Ginger</code> under Arguments to see the result. The preview skips cooldowns and never posts. Local chat test runs saved commands as an ordinary viewer and uses real cooldowns.</p>
+<p>Missing arguments, unsupported variables and oversized replies suppress chat output. Use curly braces only for variables. Avoid repeating untrusted viewer text via {args}.</p></details>
+<details open><summary>Variables and parameters</summary><div id=reference></div>
+<p>Time and date follow the Windows PC. Customize the part after the colon with yyyy, MM, dd, dddd, MMMM, HH, h, mm, ss or tt. Uppercase M means month. Lowercase m means minute. Use 2–48 format characters. Example <code>{date:MMMM d, yyyy} at {time:h:mm:ss tt}</code>.</p></details>
+<details><summary>Import and play sounds</summary><p>Choose Add sound and select a folder with MP3 or WAV files directly inside it. Select visible checks the filtered rows. Hidden selections remain selected. Edit suggested commands and volume before importing. Tab moves between command fields. Default volume updates untouched sliders. Global and viewer cooldowns and access apply to the batch. Red rows need correcting.</p><p>Test plays on the default Windows audio device. One sound plays at a time. A new sound interrupts the previous one. Removing an assignment leaves its file intact.</p></details>
+<details><summary>Permissions and cooldowns</summary><p>Everyone includes all viewers. Subscribers includes moderators and the broadcaster. Mods includes the broadcaster. Broadcaster is channel owner only. Global cooldown covers everyone for that command. Per viewer limits repeat use by one person. Use 0 to disable either timer, up to 86400 seconds.</p></details>
+<details><summary>Twitch and troubleshooting</summary><p>Follow Twitch setup and authorize the account that should reply. Keep the bot running in the tray. It listens even when the stream is offline. If two bots reply, check for duplicate commands in your other bots. Rapid replies can be dropped. Missing sound? Check mute, the original file path and Windows output. Settings live in %LOCALAPPDATA%&#92;RippleBot.</p></details>
+</section><section id=setup hidden><h2>Connect Twitch</h2><p>Register a Public application in the <a href="https://dev.twitch.tv/console/apps" target=_blank rel=noopener>Twitch developer console</a>. Use http://localhost as the redirect URL. Copy only its Client ID.</p>
 <label>Public Client ID<input id=client autocomplete=off></label><label>Channel to join, without #<input id=channel></label>
 <button class=primary onclick="act('connect',{client:$('client').value.trim(),channel:$('channel').value.trim().toLowerCase()})">Get sign-in code</button> <button onclick="act('disconnect')">Disconnect</button>
 <p id=auth hidden>Enter <b id=code></b> at <a href="https://www.twitch.tv/activate" target=_blank rel=noopener>twitch.tv/activate</a> using the account that will speak in chat.</p></section>
 <section><div class=tag>LOCAL CHAT TEST</div><p>Try a command as a viewer. Nothing is sent to Twitch. Cooldowns apply.</p><form id=sim><input id=msg value="!ping"> <button>Run</button></form><footer id=result></footer></section><small id=activity></small></main>
-<dialog id=library><header><h2>Sound library</h2><button onclick="$('library').close()">Close</button></header><small id=folder></small><footer><button onclick="scan(true)">Choose folder</button><button onclick="scan()">Rescan</button></footer><label><input type=checkbox id=hide checked onchange="files()"> Hide assigned sounds</label><input id=filter placeholder="Find MP3 or WAV" oninput="files()"><div id=tracks></div></dialog>
+<dialog id=library><header><h2>Sound library</h2><button onclick="$('library').close()">Close</button></header><small id=folder></small><footer><button onclick="scan(true)">Choose folder</button><button onclick="scan()">Rescan</button></footer><header id=defaults><label>Default volume %<input id=dvol type=number min=0 max=100 value=50></label><label>Global (s)<input id=dg type=number min=0 max=86400 value=10></label><label>Per viewer (s)<input id=dp type=number min=0 max=86400 value=20></label><label>Access<select id=dr><option>Everyone</option><option>Subscribers</option><option>Mods</option><option>Broadcaster</option></select></label></header>
+<header><input id=filter placeholder="Find MP3 or WAV" oninput="files()"><label><input type=checkbox id=hide checked onchange="files()"> Hide assigned</label><button onclick="selectShown(true)">Select visible</button><button onclick="selectShown(false)">Clear visible</button></header>
+<small>File　 /　 Editable command　 /　 Volume %　 /　 Preview</small><div id=tracks></div><footer><small id=validation></small><button id=commit class=primary disabled>Import selected</button></footer></dialog>
 <dialog id=editor><h2 id=title></h2><small id=filename></small>
-<form id=edit><label>Command<input id=cmd required maxlength=33></label><label id=text>Chat reply · use {time} or {user}<input id=reply maxlength=180></label><label id=vol>Volume · <span id=percent></span>%<input type=range id=volume oninput="$('percent').textContent=this.value"></label>
+<form id=edit><label>Command<input id=cmd required maxlength=33></label><div id=text><header><span>Response · <span id=chars></span>/180</span><select id=insert aria-label="Insert variable"><option value="">+ Insert variable</option></select></header><label><input id=reply maxlength=180 placeholder="{user} gives {target} a hug!"></label>
+<div id=sample><header><span class=tag>LIVE PREVIEW　 /　 LOCAL ONLY</span><button type=button onclick="renderSample()">Roll again</button></header>
+<header><label>Username<input id=who value=ExampleViewer maxlength=25></label><label>Arguments<input id=args value="@Friend" maxlength=500></label><label>Viewer role<select id=rank><option>Viewer</option><option>Subscriber</option><option>Moderator</option><option>Broadcaster</option></select></label></header>
+<small id=chatline></small><strong id=answer></strong><small class=warn id=warning></small></div></div><label id=vol>Volume · <span id=percent></span>%<input type=range id=volume oninput="$('percent').textContent=this.value"></label>
 <header><label>Global cooldown (s)<input type=number min=0 max=86400 required id=delay></label><label>Per viewer (s)<input type=number min=0 max=86400 required id=personal></label></header>
 <label>Who can use it<select id=role><option>Everyone</option><option>Subscribers</option><option>Mods</option><option>Broadcaster</option></select></label>
 <label><input type=checkbox id=enabled> Enabled</label><footer><button type=button id=preview>▶ Test</button><button type=button onclick="$('editor').close()">Cancel</button><button class=primary>Save</button><button type=button class=warn id=remove>Remove</button></footer></form></dialog><div id=notice></div>
@@ -35,7 +52,7 @@ async function refresh(){
 async function act(k,d){await api(k,d);await refresh()}
 function page(n){
  mode=n;document.querySelectorAll('aside button').forEach((b,i)=>b.classList.toggle('active',i==n))
- $('manage').hidden=n==2;$('setup').hidden=n!=2;$('q').value=''
+ $('docs').hidden=n!=3;$('manage').hidden=n>=2;$('setup').hidden=n!=2;$('q').value=''
  $('heading').textContent=n?'Chat commands':'Sound effects'
  $('sub').textContent=n?'Replies sent by your Twitch account.':'Plays directly on this PC, even with OBS closed.'
  $('add').textContent=n?'+ Add command':'+ Add sound'
@@ -50,23 +67,79 @@ function row(parent,title,desc,actions){
 }
 function test(file,volume){return act('test',{file,volume})}
 function list(){
+ $('count').textContent=db.items.filter(r=>!!r.file==(mode==0)).length+' configured'
  $('rows').replaceChildren()
  for(let r of db.items.filter(r=>!!r.file==(mode==0)&&[r.cmd,nameOf(r.file),r.reply].join(' ').toLowerCase().includes($('q').value.toLowerCase()))){
  row('rows',r.cmd+(r.enabled?'':' · Disabled'),(r.file?nameOf(r.file)+' · '+r.volume+'%':r.reply)+' · '+r.delay+'s · '+r.role,{...(r.file?{'▶ Test':()=>test(r.file,r.volume)}:{}),Edit:()=>edit(r)})
  }
  if(!$('rows').children.length)$('rows').textContent='No matches. Add an assignment or clear your search.'
 }
+let drafts=[],visible=[],seq=0
 async function scan(pick=false){
  if(pick)await act('pick')
- $('folder').textContent=db.folder;$('tracks').textContent='Scanning…';tracks=await api('scan');files()
+ $('folder').textContent=db.folder;$('tracks').textContent='Scanning…';$('commit').disabled=true
+ const paths=await api('scan'),previous=new Map(drafts.map(d=>[d.file,d]))
+ drafts=paths.map(file=>previous.get(file)||{file,cmd:'!'+nameOf(file).replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]+/g,'_').slice(0,32),volume:+$('dvol').value,selected:false})
+ files()
 }
+function selectShown(value){visible.forEach(d=>d.selected=value);files()}
 function files(){
- $('tracks').replaceChildren()
- for(let f of tracks.filter(f=>nameOf(f).toLowerCase().includes($('filter').value.toLowerCase())&&(!$('hide').checked||!db.items.some(r=>r.file==f)))){
- row('tracks',nameOf(f),'',{'▶':()=>test(f,35),Assign:()=>{$('library').close();edit(undefined,f)}})
+ const root=$('tracks');root.replaceChildren()
+ visible=drafts.filter(d=>nameOf(d.file).toLowerCase().includes($('filter').value.toLowerCase())&&(!$('hide').checked||!db.items.some(r=>r.file==d.file)))
+ for(let d of visible){
+  let line=document.createElement('div');line.className='track'
+  line.innerHTML='<input type=checkbox aria-label="Include sound"><small></small><input maxlength=33 aria-label="Command"><input type=number aria-label="Volume" min=0 max=100 tabindex=-1><button tabindex=-1>▶</button>'
+  let [box,label,cmd,vol,play]=line.children
+  label.textContent=nameOf(d.file);cmd.value=d.cmd;vol.value=d.volume;box.checked=d.selected
+  box.onchange=()=>{d.selected=box.checked;validate()}
+  cmd.oninput=()=>{d.cmd=cmd.value.toLowerCase().trim();box.checked=d.selected=true;validate()}
+  vol.oninput=()=>{d.volume=vol.value===''?null:+vol.value;d.custom=true;box.checked=d.selected=true;validate()}
+  play.onclick=()=>test(d.file,Math.min(100,Math.max(0,d.volume)))
+  d.line=line;root.append(line)
  }
- if(!$('tracks').children.length)$('tracks').textContent='No matching files in this folder. Choose a folder with MP3 or WAV files.'
+ if(!visible.length)root.textContent='No matching files. Choose a folder containing MP3 or WAV files.'
+ validate()
 }
+function validate(){
+ let chosen=drafts.filter(d=>d.selected),names=new Set(db.items.map(r=>r.cmd)),duplicates=new Set()
+ for(let d of chosen){if(names.has(d.cmd))duplicates.add(d.cmd);names.add(d.cmd)}
+ let bad=0
+ for(let d of drafts){
+  let err=!d.selected?'':duplicates.has(d.cmd)?'Already used':!/^![a-z0-9_-]{1,32}$/.test(d.cmd)?'Invalid name':d.volume===null||!Number.isInteger(d.volume)||d.volume<0||d.volume>100?'Check volume':''
+  if(err)bad++
+  if(d.line){let label=d.line.children[1];label.className=err?'warn':'';label.textContent=nameOf(d.file)+(err?' · '+err:'');d.line.children[2].setAttribute('aria-invalid',String(!!err))}
+ }
+ let invalid=[...$('defaults').querySelectorAll('input')].some(e=>!e.value||!e.validity.valid)
+ $('validation').textContent=invalid?'Check defaults':bad?bad+' selected rows need correction':chosen.length+' selected across all filters'
+ $('commit').disabled=!!bad||invalid||!chosen.length
+ $('commit').textContent='Import '+chosen.length+' sound'+(chosen.length==1?'':'s')
+}
+$('defaults').oninput=e=>{
+ if(e.target.id=='dvol')for(let d of drafts)if(!d.custom){d.volume=+$('dvol').value;if(d.line)d.line.children[3].value=d.volume}
+ validate()
+}
+$('commit').onclick=async()=>{
+ let rules=drafts.filter(d=>d.selected).map(({file,cmd,volume})=>({file,cmd,volume,delay:+$('dg').value,personal:+$('dp').value,role:$('dr').value,enabled:true,reply:''}))
+ $('commit').disabled=true
+ try{await act('batch',{rules});$('library').close();$('q').value='';list();notify('Imported '+rules.length+' sounds')}finally{validate()}
+}
+$('library').onclose=()=>{drafts=[];visible=[]}
+async function renderSample(){
+ if($('text').hidden)return
+ let id=++seq,user=$('who').value||'viewer',args=$('args').value,reply=$('reply').value
+ $('chars').textContent=reply.length;$('chatline').textContent=user+' · '+$('cmd').value+' '+args
+ let result=await api('preview',{user,args,reply,rank:$('rank').selectedIndex,role:$('role').value})
+ if(id!=seq)return
+ $('answer').textContent=result.warning?'':result.text
+ $('warning').textContent=!$('enabled').checked?'Command disabled':result.warning
+}
+$('edit').oninput=e=>{if(e.target.id!='insert')renderSample()}
+$('insert').onchange=e=>{
+ let field=$('reply'),t=e.target.value
+ if(t&&field.value.length+t.length-field.selectionEnd+field.selectionStart<=180)field.setRangeText(t,field.selectionStart,field.selectionEnd,'end')
+ e.target.value='';field.focus();renderSample()
+}
+api('guide').then(guide=>{for(let x of guide){$('insert').add(new Option(x.token,x.token));row('reference',x.token,x.meaning,{})}})
 function edit(r,file=r?.file||''){
  let old=r?.cmd||''
  r??={cmd:'!'+nameOf(file).replace(/\.[^.]+$/,'').toLowerCase().replace(/[^a-z0-9_-]/g,'_').slice(0,32),reply:'',volume:50,delay:10,personal:20,role:'Everyone',enabled:true}
@@ -78,7 +151,7 @@ function edit(r,file=r?.file||''){
  $('edit').onsubmit=async e=>{e.preventDefault();let rule={file,cmd:$('cmd').value.trim().toLowerCase(),enabled:$('enabled').checked,reply:$('reply').value,role:$('role').value}
  for(let k of ['volume','delay','personal'])rule[k]=+$(k).value
  await act('save',{old,rule});$('editor').close();notify('Saved '+rule.cmd)}
- $('editor').showModal()
+ $('editor').showModal();$('editor').scrollTop=0;if(!file)renderSample()
 }
 $('sim').onsubmit=async e=>{e.preventDefault();$('result').textContent=await api('simulate',{msg:$('msg').value})}
 refresh().then(()=>{page(0);setInterval(refresh,3000)})

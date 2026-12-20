@@ -1,7 +1,14 @@
 **/bin/
 **/obj/
+.vs/
+*.user
+*.suo
 *.exe
 *.zip
 *.dat
+*.pre05
+*.pre051
 settings.json
+*.log
 .env
+.env.*
